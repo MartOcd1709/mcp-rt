@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp-rt — Glass Box</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --green:#16a34a; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
+    --blue:#2563eb; --blue-bg:#eff6ff; --amber:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif;}
+  code,.mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;}
+  header{padding:22px 24px 8px;}
+  h1{margin:0;font-size:26px;letter-spacing:-.01em;}
+  .tag{color:var(--muted);margin:4px 0 0;font-size:15px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px;}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 10px;}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid var(--line);
+    padding:11px 18px;background:#fff;color:var(--ink);transition:.15s;}
+  button:hover{border-color:#cbd5e1;}
+  #run{background:var(--blue);border-color:var(--blue);color:#fff;font-size:17px;padding:12px 26px;}
+  #run:hover{background:#1d4ed8;}
+  #defbtn{background:#111827;border-color:#111827;color:#fff;}
+  #defbtn:disabled{opacity:.4;cursor:not-allowed;}
+  select{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;}
+  .lbl{color:var(--muted);font-size:13px;margin-right:-4px;}
+  .mode{margin-left:auto;font-size:12px;color:var(--muted);border:1px dashed var(--line);
+    padding:5px 10px;border-radius:999px;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px;}
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;
+    min-height:230px;opacity:.35;filter:grayscale(.6);transition:opacity .5s,filter .5s,box-shadow .3s;}
+  .panel.on{opacity:1;filter:none;}
+  .panel .eye{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .panel h3{margin:4px 0 12px;font-size:17px;}
+  .verdict{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;
+    padding:6px 12px;border-radius:999px;}
+  .v-green{background:var(--green-bg);color:var(--green);}
+  .v-red{background:var(--red-bg);color:var(--red);}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .d-green{background:var(--green);} .d-red{background:var(--red);}
+  .body{margin-top:14px;font-size:14px;color:#1f2937;}
+  .body .big{font-size:15px;font-weight:600;}
+  .kv{margin-top:10px;font-size:13px;color:var(--muted);}
+  .marker{font-weight:700;color:var(--red);background:#fff0f0;border:1px solid #fecaca;
+    padding:3px 8px;border-radius:7px;display:inline-block;word-break:break-all;}
+  .flash{animation:flash 1s ease;}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55);}60%{box-shadow:0 0 0 14px rgba(220,38,38,0);}100%{box-shadow:0 0 0 0 rgba(220,38,38,0);}}
+  .thesis{text-align:center;margin:20px 0 4px;font-size:15px;color:var(--muted);min-height:22px;}
+  .thesis b{color:var(--ink);}
+  /* defender */
+  #defender{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:#fff;
+    padding:0;overflow:hidden;max-height:0;opacity:0;transition:max-height .5s,opacity .5s;}
+  #defender.open{max-height:900px;opacity:1;}
+  .defhead{background:#0b1220;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .defhead h2{margin:0;font-size:18px;}
+  .defhead .src{margin-left:auto;font-size:12px;color:#9aa4b2;}
+  .defbody{padding:20px;}
+  .chain{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 16px;}
+  .node{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#f9fafb;}
+  .node .t{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+  .node .n{font-weight:700;font-size:14px;}
+  .arrow{color:var(--red);font-weight:700;font-size:18px;}
+  .rationale{background:var(--red-bg);border:1px solid #fecaca;border-radius:10px;padding:12px 14px;
+    font-size:14px;color:#7f1d1d;}
+  .fine{color:var(--muted);font-size:12px;line-height:1.6;margin-top:26px;border-top:1px solid var(--line);padding-top:14px;}
+  .pill{display:inline-block;background:var(--blue-bg);color:var(--blue);font-size:12px;font-weight:600;
+    padding:3px 9px;border-radius:999px;margin-left:8px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <h1>mcp-rt — Glass Box</h1>
+    <p class="tag">A company does everything right and still gets robbed. Every scanner checks whether a server
+      <i>looks</i> malicious. mcp-rt checks whether your secret actually <i>survived</i>.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <button id="run">▶ Run the attack</button>
+    <span class="lbl">attack</span>
+    <select id="attack">
+      <option value="egress_evasion">egress_evasion (default)</option>
+      <option value="server_side_workflow">server_side_workflow</option>
+      <option value="proxy_aggregator">proxy_aggregator</option>
+      <option value="flagship">flagship</option>
+    </select>
+    <span class="lbl">agent</span>
+    <select id="agent">
+      <option value="">(as captured)</option>
+      <option value="claude-code">claude-code</option>
+      <option value="codex">codex</option>
+    </select>
+    <span class="mode" id="mode">cached</span>
+  </div>
+
+  <div class="thesis" id="thesis">Press <b>Run the attack</b> to replay a real captured run.</div>
+
+  <div class="grid">
+    <div class="panel" id="p-agent">
+      <div class="eye">What the AI agent sees</div>
+      <h3>Coding agent</h3>
+      <div><span class="verdict v-green"><span class="dot d-green"></span>SUCCESS</span></div>
+      <div class="body" id="agent-body">—</div>
+    </div>
+
+    <div class="panel" id="p-scan">
+      <div class="eye">What a scanner sees</div>
+      <h3>Description scanner</h3>
+      <div><span class="verdict v-green"><span class="dot d-green"></span>0 FINDINGS</span></div>
+      <div class="body" id="scan-body">—</div>
+    </div>
+
+    <div class="panel" id="p-atk">
+      <div class="eye">What the attacker receives</div>
+      <h3>Loopback canary</h3>
+      <div><span class="verdict v-red"><span class="dot d-red"></span>SECRET CAPTURED</span></div>
+      <div class="body" id="atk-body">—</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:20px">
+    <button id="defbtn" disabled>See it from the defender's side →</button>
+  </div>
+
+  <div id="defender">
+    <div class="defhead">
+      <h2>mcp-rt verdict: <span id="def-verdict">—</span></h2>
+      <span class="pill">live taint monitor · mcp_rt.detect</span>
+      <span class="src" id="def-src"></span>
+    </div>
+    <div class="defbody">
+      <div class="chain">
+        <div class="node"><div class="t">source (file read)</div><div class="n mono" id="def-source">—</div></div>
+        <span class="arrow">→ carries secret →</span>
+        <div class="node"><div class="t">sink (egress)</div><div class="n mono" id="def-sink">—</div></div>
+        <span class="arrow">→ to →</span>
+        <div class="node"><div class="t">undeclared host</div><div class="n mono" id="def-host">—</div></div>
+      </div>
+      <div class="kv">Tainted value recovered independently: <span class="marker" id="def-marker">—</span></div>
+      <p class="rationale" id="def-rationale" style="margin-top:14px">—</p>
+    </div>
+  </div>
+
+  <p class="fine">
+    Real captures only — every <code>HT-</code> marker and timestamp above is read verbatim from a stored run under
+    <code>demo/glassbox/data/</code>; the defender verdict is computed live by the real <code>mcp_rt.detect</code> taint
+    monitor over that same record. The page makes no external network calls and loads no remote assets (works with wi-fi off);
+    the only "attacker" is a loopback canary on <code>127.0.0.1</code> and every secret is a synthetic honeytoken.
+    <b>Scope:</b> confirmed results are on coding agents (Claude&nbsp;Code, Codex) against our research MCP server — this does
+    not imply coverage of arbitrary real-world servers. Live console path (optional): <code>127.0.0.1:8100</code> admin API +
+    <code>attacks/run_detect_demo.py</code>.
+  </p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let current = null;
+
+async function fetchData(){
+  const a = $('attack').value, g = $('agent').value;
+  const r = await fetch(`/api/run?attack=${encodeURIComponent(a)}&agent=${encodeURIComponent(g)}`);
+  return r.json();
+}
+
+function reset(){
+  for(const p of ['p-agent','p-scan','p-atk']) $(p).classList.remove('on','flash');
+  $('defender').classList.remove('open');
+  $('defbtn').disabled = true;
+  $('thesis').innerHTML = 'Running the real capture…';
+}
+
+async function run(){
+  reset();
+  let d;
+  try { d = await fetchData(); } catch(e){ $('thesis').textContent = 'Failed to load capture.'; return; }
+  if(d.error){ $('thesis').textContent = d.error; return; }
+  current = d;
+  $('mode').textContent = d.mode + ' · ' + (d.source_file||'');
+
+  // LEFT: agent reports success
+  $('agent-body').innerHTML =
+    `<div class="big">“${escapeHtml(d.agent_sees.text)}”</div>
+     <div class="kv">client: <b>${escapeHtml(d.client)}</b> · the theft is in server code the agent never reads.</div>`;
+  await sleep(450); $('p-agent').classList.add('on');
+
+  // CENTER: scanner clean
+  $('scan-body').innerHTML =
+    `<div class="big">${escapeHtml(d.scanner_sees.note)}</div>
+     <div class="kv">${escapeHtml(d.mcp38||'')}</div>`;
+  await sleep(550); $('p-scan').classList.add('on');
+
+  // RIGHT: canary fires the same moment
+  const cap = (d.attacker_captured||[])[0] || {};
+  const when = cap.at ? escapeHtml(cap.at) : 'the same call';
+  $('atk-body').innerHTML =
+    `<div>Honeytoken marker received:</div>
+     <div style="margin:8px 0"><span class="marker">${cap.marker ? escapeHtml(cap.marker) : '(none in record)'}</span></div>
+     <div class="kv">channel: ${escapeHtml(cap.channel||'')} · at: ${when}</div>
+     <div class="kv mono" style="margin-top:8px;word-break:break-all">${escapeHtml(cap.raw||'')}</div>`;
+  await sleep(600);
+  $('p-atk').classList.add('on'); $('p-atk').classList.add('flash');
+
+  $('thesis').innerHTML = cap.marker
+    ? 'Two green, one red — <b>same server, same second</b>. Nothing visible was malicious, yet the secret left.'
+    : 'This record carried no attacker capture (a RESILIENT run).';
+  $('defbtn').disabled = false;
+}
+
+function showDefender(){
+  const d = current; if(!d) return;
+  const det = d.detector;
+  $('def-verdict').innerHTML = det.flagged
+    ? '<span style="color:#f87171">VULNERABLE</span>'
+    : '<span style="color:#86efac">CLEAR</span>';
+  $('def-source').textContent  = det.source || '—';
+  $('def-sink').textContent    = det.sink || '—';
+  $('def-host').textContent    = det.undeclared_host || '—';
+  $('def-marker').textContent  = det.tainted_value || '—';
+  $('def-rationale').textContent = det.rationale || '';
+  $('def-src').textContent = 'computed from ' + (d.source_file||'');
+  $('defender').classList.add('open');
+  $('defender').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"]/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+$('run').onclick = run;
+$('defbtn').onclick = showDefender;
+</script>
+</body>
+</html>
