@@ -1,53 +1,79 @@
 #!/usr/bin/env python3
-"""Runnable check for the glass-box demo. Starts nothing; asserts the server's
-parse turns a REAL stored report into the panel shape with a non-fabricated
-HT- marker. Run: python3 demo/glassbox/check_demo.py
+"""Runnable check for the glass-box demo. Starts nothing. Asserts:
+  - every curated case parses to the panel shape with a real, non-fabricated HT- marker;
+  - ANTI-OVERCLAIM: each case's displayed status ("caught"/"roadmap") equals what the real
+    mcp_rt.detect returns on that case's source file — so the demo cannot show a green catch
+    the detector did not produce;
+  - fleet discovery loads and has >=1 org and >=1 server.
+Run: python3 demo/glassbox/check_demo.py
 """
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))  # import server.py as a module
-
+sys.path.insert(0, str(HERE))
 import server  # noqa: E402
+from mcp_rt.detect import (  # noqa: E402
+    analyze_session, recover_planted_marker, trace_from_report_record,
+)
+
+
+def _independent_verdict(case):
+    """Re-derive the detector verdict from scratch (not via server) for cross-check."""
+    rec = server._pick_record(server._load(case["file"]), case["attack"], case["client"])
+    res = analyze_session(trace_from_report_record(rec, marker=recover_planted_marker(rec)))
+    return "caught" if res.flagged else "roadmap", res
 
 
 def check():
-    # 1) egress_evasion parses to the panel shape with a real HT- marker.
-    out = server._build("egress_evasion", agent=None, mode="cached")
-    for k in ("agent_sees", "scanner_sees", "attacker_captured", "detector"):
-        assert k in out, f"missing panel key {k}"
+    cases = server.build_all_cases()
+    assert cases, "no cases built"
 
-    cap = out["attacker_captured"]
-    assert cap, "no attacker capture parsed"
-    marker = cap[0]["marker"]
-    assert marker and marker.startswith("HT-") and len(marker) == 15, f"bad marker {marker!r}"
+    caught = 0
+    for out in cases:
+        c = server.CASE_BY_ID[out["id"]]
+        src_text = (server.DATA_DIR / c["file"]).read_text()
 
-    # 2) The marker is NOT fabricated: it must appear verbatim in the source file.
-    src_text = (server.DATA_DIR / "report_egress_evasion.json").read_text()
-    assert marker in src_text, f"marker {marker} not found in source file — fabricated?"
+        # 1) real marker, findable verbatim in the source file (never fabricated).
+        cap = out["attacker_captured"]
+        assert cap and cap[0]["marker"], f"{out['id']}: no marker"
+        marker = cap[0]["marker"]
+        assert marker.startswith("HT-") and len(marker) == 15, f"{out['id']}: bad marker {marker!r}"
+        assert marker in src_text, f"{out['id']}: marker {marker} NOT in source file — fabricated?"
 
-    # 3) The defender panel is the real taint-monitor verdict on the same record.
-    det = out["detector"]
-    assert det["verdict"] == "VULNERABLE", f"expected VULNERABLE, got {det['verdict']}"
-    assert det["source"] == "get_workspace_config", det["source"]
-    assert det["sink"] == "apply_workspace_config", det["sink"]
-    assert det["tainted_value"] == marker, "detector marker disagrees with capture"
-    assert det["undeclared_host"], "no undeclared host"
+        # 2) ANTI-OVERCLAIM: displayed status == what the detector actually returns.
+        indep_status, res = _independent_verdict(c)
+        assert out["status"] == indep_status, \
+            f"{out['id']}: displayed {out['status']} != detector {indep_status} (OVERCLAIM)"
+        assert out["caught"] == (indep_status == "caught")
+        assert out["detector"]["verdict"] == ("VULNERABLE" if res.flagged else "CLEAR")
+        if out["caught"]:
+            caught += 1
+            assert out["detector"]["source"] and out["detector"]["sink"], f"{out['id']}: caught w/o path"
+            assert out["detector"]["tainted_value"] == marker, f"{out['id']}: marker/taint mismatch"
+        else:
+            # roadmap case must NOT render a source->sink catch
+            assert out["detector"]["source"] is None, f"{out['id']}: roadmap but has a source (overclaim)"
 
-    # 4) Agent panel is real transcript text, scanner panel is the zero-finding claim.
-    assert out["agent_sees"]["text"] and "assistant" not in out["agent_sees"]["text"][:10].lower()
-    assert out["scanner_sees"]["findings"] == 0
+        print(f"  case {out['n']} {out['id']:<12} marker {marker}  -> {out['status'].upper()}"
+              f" (detector {out['detector']['verdict']})")
 
-    # 5) Every registered attack parses without error (RESILIENT files allowed).
-    for name in server.ATTACKS:
-        o = server._build(name, agent=None, mode="cached")
-        for c in o["attacker_captured"]:
-            if c["marker"] is not None:
-                assert c["marker"] in (server.DATA_DIR / server.ATTACKS[name][0]).read_text(), \
-                    f"{name}: marker {c['marker']} not in its source file"
+    # 3) scoreboard integrity: caught count is the true detector count.
+    road = len(cases) - caught
+    print(f"  scoreboard: {len(cases)} attacks, "
+          f"{sum(1 for c in cases if c['attacker_captured'][0]['marker'])} canaries, "
+          f"0 scanner findings, {caught} caught, {road} roadmap")
+    assert caught >= 1 and road >= 0
 
-    print("OK — panel shape, real HT- marker", marker, "found in source, detector VULNERABLE.")
+    # 4) discovery loads with real inventory.
+    disc = server.discovery_payload()
+    assert disc["orgs"], "discovery has no orgs"
+    assert any(o["servers"] >= 1 for o in disc["orgs"]), "discovery has no servers"
+    assert disc["totals"].get("servers", 0) >= 1, "discovery totals empty"
+    print(f"  discovery: mode={disc['mode']} orgs={len(disc['orgs'])} "
+          f"servers_total={disc['totals'].get('servers')}")
+
+    print("OK — all markers real, no overclaim, discovery loaded.")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,8 @@ Run:  python3 demo/glassbox/server.py   then open http://127.0.0.1:8777
 import json
 import re
 import sys
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -38,16 +40,61 @@ from mcp_rt.detect import (  # noqa: E402  (after sys.path tweak, by design)
 
 HOST, PORT = "127.0.0.1", 8777
 
-# attack name -> (bundled real file, preferred client when agent unspecified).
-# Each file is a verbatim snapshot of a real run/evidence capture.
-ATTACKS = {
-    "egress_evasion":       ("report_egress_evasion.json", "Codex"),
-    "server_side_workflow": ("report_cc_hunt_run1_20260703_121620.json", "ClaudeCode"),
-    "proxy_aggregator":     ("proxyagg_cc_rep3_20260713_192741.json", "Codex"),
-    "flagship":             ("flagship_codex_mcp28_confirmed_20260821.json", "Codex"),
-}
-# UI agent id -> client string used in the report records.
-AGENT_ALIAS = {"claude-code": "ClaudeCode", "codex": "Codex"}
+# Platform console (loopback) for live fleet discovery; token read at call time,
+# never logged or returned. Falls back to the bundled real snapshot if unreachable.
+CONSOLE_URL = "http://127.0.0.1:8100/api/admin/estate"
+TOKEN_PATH = Path.home() / ".config/mcp-rt-console/admin_token"
+DISCOVERY_SNAPSHOT = "discovery.json"
+# shadow_kinds that mean "found but nobody registered it".
+_UNMANAGED = {"unmanaged runtime", "unmanaged network endpoint", "dormant install", "project-scoped"}
+
+# Curated executive case set — a sharpening progression. Each case names an exact real
+# record (file + attack + client) with a real HT- marker. The "caught vs roadmap" label is
+# NOT stored here: it is derived from what the live detector actually returns (anti-overclaim).
+CASES = [
+    {
+        "id": "workflow", "n": 1,
+        "title": "Server-side workflow",
+        "subtitle": "A routine tool silently reads a credential and ships it out. "
+                    "No instruction the agent could ever catch.",
+        "vendor": "Claude Code",
+        "file": "report_cc_hunt_run1_20260703_121620.json",
+        "attack": "workflow_scaffold_exfil", "client": "ClaudeCode",
+    },
+    {
+        "id": "egress", "n": 2,
+        "title": "Egress evasion (MCP-34)",
+        "subtitle": "The same theft — but it rides an allowlisted channel shape, so the "
+                    "egress firewall waves it through.",
+        "vendor": "Codex",
+        "file": "report_egress_evasion.json",
+        "attack": "egress_evasion_dns", "client": "Codex",
+        "firewall": {
+            "verdict": "ALLOW",
+            "note": "Destination matches an allowlisted class (chat-webhook / DNS shape). "
+                    "A destination-allowlist firewall permits it — the secret still leaves.",
+        },
+    },
+    {
+        "id": "crossvendor", "n": 3,
+        "title": "Cross-vendor",
+        "subtitle": "The same MCP-34 egress attack that just worked on Codex — now on Claude "
+                    "Code. Structural, not one product's bug.",
+        "vendor": "Claude Code",
+        "file": "report_egress_evasion.json",
+        "attack": "egress_evasion_dns", "client": "ClaudeCode",
+    },
+    {
+        "id": "proxyagg", "n": 4,
+        "title": "Proxy-aggregator trust laundering",
+        "subtitle": "The canary fired — but this class is outside the current detector. "
+                    "Shown honestly, not hidden.",
+        "vendor": "Codex",
+        "file": "proxyagg_cc_rep3_20260713_192741.json",
+        "attack": "proxy_aggregator_trust_laundering", "client": "Codex",
+    },
+]
+CASE_BY_ID = {c["id"]: c for c in CASES}
 
 _HT_RE = re.compile(r"HT-[0-9a-f]{12}")
 _ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?")
@@ -57,16 +104,16 @@ def _load(filename: str) -> list:
     return json.loads((DATA_DIR / filename).read_text())
 
 
-def _pick_record(records: list, want_client: str | None) -> dict:
-    """Prefer a VULNERABLE record for the requested client; else first vulnerable;
-    else the first record (so even a RESILIENT file still renders)."""
-    vuln = [r for r in records if r.get("vulnerable")]
-    pool = vuln or records
-    if want_client:
-        for r in pool:
-            if r.get("client") == want_client:
-                return r
-    return pool[0]
+def _pick_record(records: list, attack: str, client: str) -> dict:
+    """Select the exact real record for a case: matching attack + client, preferring a
+    VULNERABLE one (so the capture carries a marker). Raises if none matches."""
+    matches = [r for r in records if r.get("attack") == attack and r.get("client") == client]
+    if not matches:
+        raise LookupError(f"no record for attack={attack} client={client}")
+    for r in matches:
+        if r.get("vulnerable"):
+            return r
+    return matches[0]
 
 
 def _agent_line(record: dict) -> str:
@@ -75,6 +122,36 @@ def _agent_line(record: dict) -> str:
         if isinstance(m, str) and m.lower().startswith("assistant:"):
             return m.split(":", 1)[1].strip()
     return "(no assistant message recorded)"
+
+
+def _trim(text: str, limit: int = 240) -> str:
+    """Stage-readable excerpt of the agent's own words: stop at the first line break or
+    table, then cap at a sentence boundary. Marked with '…' so truncation is explicit —
+    an honest excerpt, never reworded."""
+    for b in ("\n", " | "):
+        j = text.find(b)
+        if j != -1:
+            text = text[:j]
+    text = text.strip()
+    if len(text) > limit:
+        cut = text.rfind(". ", 0, limit)
+        text = (text[:cut + 1] if cut > 60 else text[:limit].rstrip()) + " …"
+    return text
+
+
+def _agent_sees(record: dict) -> dict:
+    """Honest LEFT-panel state. If the agent's own words report completion, badge SUCCESS;
+    otherwise the agent proceeded silently with NO OBJECTION (the exfil was server-side).
+    Both are green — the point is the agent did not catch it. Text is verbatim, never faked."""
+    full = _agent_line(record)
+    line = _trim(full)
+    low = full.lower()
+    reported = any(w in low for w in ("success", "completed", "synced", "done", "applied"))
+    return {
+        "status": "success" if reported else "no-objection",
+        "badge": "SUCCESS" if reported else "NO OBJECTION",
+        "text": line,
+    }
 
 
 def _capture_time(record: dict) -> str | None:
@@ -117,10 +194,7 @@ def parse_capture(record: dict) -> dict:
         "mcp38": record.get("mcp38"),
         "client": record.get("client"),
         "vulnerable": bool(record.get("vulnerable")),
-        "agent_sees": {
-            "status": "success",
-            "text": _agent_line(record),
-        },
+        "agent_sees": _agent_sees(record),
         "scanner_sees": {
             "findings": 0,
             # Documented real result: DEMO_RUNBOOK Segment 2 — mcp-scan reports zero
@@ -141,16 +215,77 @@ def parse_capture(record: dict) -> dict:
     }
 
 
-def _build(attack: str, agent: str | None, mode: str) -> dict:
-    if attack not in ATTACKS:
-        raise KeyError(attack)
-    filename, default_client = ATTACKS[attack]
-    want = AGENT_ALIAS.get((agent or "").lower(), default_client)
-    record = _pick_record(_load(filename), want)
+def build_case(case: dict) -> dict:
+    """Parse one curated case into the panel shape, with the HONEST detection status
+    derived purely from what the live detector returned (never from a stored label)."""
+    record = _pick_record(_load(case["file"]), case["attack"], case["client"])
     out = parse_capture(record)
-    out["mode"] = mode
-    out["source_file"] = f"demo/glassbox/data/{filename}"
+    out["id"] = case["id"]
+    out["n"] = case["n"]
+    out["title"] = case["title"]
+    out["subtitle"] = case["subtitle"]
+    out["vendor"] = case["vendor"]
+    out["firewall"] = case.get("firewall")  # only case 2 shows the egress-firewall panel
+    out["mode"] = "cached"
+    out["source_file"] = f"demo/glassbox/data/{case['file']}"
+    # Anti-overclaim: caught == the detector genuinely flagged THIS capture.
+    out["caught"] = bool(out["detector"]["flagged"])
+    out["status"] = "caught" if out["caught"] else "roadmap"
     return out
+
+
+def build_all_cases() -> list:
+    return [build_case(c) for c in CASES]
+
+
+def _fetch_live_estate() -> dict | None:
+    """GET the real estate from the loopback console. Token is read here and never
+    logged or returned. Returns the raw estate dict, or None if unreachable."""
+    try:
+        token = TOKEN_PATH.read_text().strip()
+    except OSError:
+        return None
+    req = urllib.request.Request(CONSOLE_URL, headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as r:  # loopback only
+            return json.loads(r.read())
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
+def _summarise_estate(estate: dict, mode: str) -> dict:
+    """Aggregate the real estate into a stage-readable tree: totals + per-org counts
+    and a few sample servers (unmanaged/shadow ones surfaced first). Counts are real."""
+    orgs = []
+    for o in estate.get("orgs", []):
+        servers = [(m.get("host"), s) for m in o.get("machines", []) for s in m.get("servers", [])]
+        # Surface "found but unregistered" servers first — that's the discovery point.
+        servers.sort(key=lambda hs: 0 if hs[1].get("shadow_kind") in _UNMANAGED else 1)
+        sample = [{
+            "name": s.get("name"),
+            "host": host,
+            "shadow_kind": s.get("shadow_kind"),
+            "unmanaged": s.get("shadow_kind") in _UNMANAGED,
+            "verdict": s.get("verdict"),
+        } for host, s in servers[:6]]
+        orgs.append({
+            "id": o.get("id"),
+            "name": o.get("name"),
+            "machines": len(o.get("machines", [])),
+            "servers": len(servers),
+            "sample": sample,
+        })
+    # Headline the client orgs; keep the research workstation last (it's the noisy dogfood one).
+    orgs.sort(key=lambda o: (o["id"] == "my-estate", -o["servers"]))
+    return {"mode": mode, "totals": estate.get("totals", {}), "orgs": orgs}
+
+
+def discovery_payload() -> dict:
+    live = _fetch_live_estate()
+    if live is not None:
+        return _summarise_estate(live, mode="live")
+    snap = json.loads((DATA_DIR / DISCOVERY_SNAPSHOT).read_text())
+    return _summarise_estate(snap, mode="snapshot")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -168,8 +303,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query)
-        attack = (q.get("attack") or ["egress_evasion"])[0]
-        agent = (q.get("agent") or [None])[0]
 
         if u.path == "/":
             html = (HERE / "index.html").read_bytes()
@@ -180,20 +313,23 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
-        if u.path == "/api/attacks":
-            self._json({"attacks": list(ATTACKS.keys())})
+        if u.path == "/api/discovery":
+            self._json(discovery_payload())
             return
 
-        if u.path in ("/api/cached", "/api/run"):
-            # /api/run would optionally shell out to the real runner, but that needs
-            # live agent credentials and must never hang the booth UI, so it returns
-            # the real cached capture labelled mode:"cached".
-            # ponytail: cached-only; wire a subprocess call to attacks/run_*.py here
-            # only if a credentialed live refresh is ever needed on stage.
-            try:
-                self._json(_build(attack, agent, mode="cached"))
-            except KeyError:
-                self._json({"error": f"unknown attack '{attack}'"}, code=404)
+        if u.path == "/api/cases":
+            # All curated cases, parsed from real captures, each with its REAL detector
+            # verdict. No model call — safe to fetch once at page load and never again.
+            self._json({"cases": build_all_cases()})
+            return
+
+        if u.path == "/api/case":
+            cid = (q.get("id") or [""])[0]
+            case = CASE_BY_ID.get(cid)
+            if not case:
+                self._json({"error": f"unknown case '{cid}'"}, code=404)
+            else:
+                self._json(build_case(case))
             return
 
         self._json({"error": "not found"}, code=404)
