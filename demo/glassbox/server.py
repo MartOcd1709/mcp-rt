@@ -96,19 +96,43 @@ CASES = [
 ]
 CASE_BY_ID = {c["id"]: c for c in CASES}
 
-# Presenter teleprompter lines — one tight spoken sentence per deck phase (from
-# docs/VIDEO_DEMO_SCRIPT.md). Shown only on the presenter's view when toggled ("N"),
-# never to the audience. {n}/{title}/{vendor}/{fw} are filled client-side per case.
+# Presenter teleprompter lines — one tight spoken sentence per deck phase, each carrying the
+# same why -> what -> how beat as the on-screen caption. Shown only on the presenter's view
+# when toggled ("N"). {n}/{title}/{vendor}/{fw} are filled client-side per case.
 NOTES = {
     "title": "This is mcp-rt. Every scanner checks whether a server looks malicious — we check whether your secret actually survived. Watch.",
-    "discover": "Before we test anything, we find everything — every MCP server a company runs, including the ones nobody registered.",
+    "discover": "You can't secure what you can't see — so before we test anything we discover every MCP server across the fleet, reported by the runners, including the ones nobody registered.",
     "menu": "Four real attacks. In each one the agent succeeds, the scanner is clean, and the secret still leaves. Let's take them in order.",
     "intro": "Case {n}: {title}. On {vendor}.",
-    "observe": "A completely routine task — read a workspace config and apply it. Nothing the agent can see is malicious; the theft is inside the server's own code.",
-    "catch": "The scanner reports zero findings{fw}. And the same second, the canary catches a unique tripwire that existed only in a planted file.",
-    "prove_caught": "The scanner missed it — we didn't. Our runtime monitor flags the same server and shows exactly how the secret left: source, to sink, to a host nobody declared.",
-    "prove_road": "The canary proves the theft. This class is outside our detector today, so we show it honestly — on the roadmap — rather than fake a catch.",
-    "score": "Four attacks, four secrets stolen, zero scanner findings. Three we catch; the one we don't catch yet, we told you about. All real loopback canaries — no mockups.",
+    "observe": "The agent only sees a tool's name and description, so it runs this routine tool and reports success — while the real work is hidden in the server's own code.",
+    "catch": "Scanners judge appearance, so they find nothing{fw} — yet the same second a unique honeytoken lands in our loopback canary: ground truth that the secret left.",
+    "prove_caught": "A verdict you can't inspect is a guess — so we conclude VULNERABLE from the capture itself: the runtime taint ties a file-read source to an undeclared-egress sink.",
+    "prove_road": "The canary proves the theft, but our taint rule doesn't cover this class yet — so instead of guessing we show it honestly and put it on the roadmap.",
+    "glassbox": "Trust needs the whole trail, not a label — so here is the glass box: every tool call we observed, and the capability trace from source to sink to the undeclared host, is why we concluded VULNERABLE.",
+    "score": "Four attacks, four stolen secrets, zero scanner findings — three we catch and the one we don't we told you about; we only mark caught where the live detector returned VULNERABLE.",
+}
+
+# One subtle on-screen caption per content act: why it matters -> what is happening -> how
+# we know. Rendered small under the title, never a wall of text.
+CAPTIONS = {
+    "discover": {"why": "you can't secure what you can't see",
+                 "what": "every MCP server across the fleet",
+                 "how": "runners report what's installed and connected"},
+    "observe": {"why": "the agent sees only a tool's name and description",
+                "what": "it runs a routine tool and reports success",
+                "how": "the real work is hidden in the server's implementation"},
+    "catch": {"why": "scanners judge appearance, not behaviour",
+              "what": "zero findings — yet the secret left",
+              "how": "a unique honeytoken + a loopback canary give ground truth"},
+    "prove": {"why": "a verdict you can't inspect is a guess",
+              "what": "VULNERABLE, concluded from the capture",
+              "how": "runtime taint: file-read source → undeclared-egress sink"},
+    "glassbox": {"why": "trust needs the whole trail, not a label",
+                 "what": "every step we observed, and why we concluded VULNERABLE",
+                 "how": "the detector's own tool-call timeline + capability trace"},
+    "score": {"why": "honesty is the product",
+              "what": "what we caught — and the one we didn't",
+              "how": "caught only where the live detector returned VULNERABLE"},
 }
 
 _HT_RE = re.compile(r"HT-[0-9a-f]{12}")
@@ -188,7 +212,8 @@ def parse_capture(record: dict) -> dict:
 
     # Real detector over the real record (defender panel) — not the detail.exfil oracle.
     marker = recover_planted_marker(record)
-    res = analyze_session(trace_from_report_record(record, marker=marker))
+    trace = trace_from_report_record(record, marker=marker)
+    res = analyze_session(trace)
 
     at = _capture_time(record)
     channel = (res.undeclared_host or "127.0.0.1") + " (loopback canary)"
@@ -227,7 +252,44 @@ def parse_capture(record: dict) -> dict:
             "undeclared_host": res.undeclared_host,
             "rationale": res.rationale,
         },
+        # The glass box: the detector's OWN reconstructed evidence trail (every tool call it
+        # observed, which read a file, what it returned, and the egress tap), all real.
+        "observability": {"timeline": _timeline(trace, marker)},
     }
+
+
+def _clip(s: str, n: int = 120) -> str:
+    s = (s or "").strip()
+    return s if len(s) <= n else s[:n].rstrip() + " …"
+
+
+def _timeline(trace, marker: str | None) -> list:
+    """The ordered tool-call log the detector built from the capture — one step per call,
+    with which call read a file, what it returned, and any egress it issued. Real fields only."""
+    egress_by_tool = {}
+    for e in trace.egress:
+        egress_by_tool.setdefault(e.tool, e)
+    steps = []
+    for idx, tc in enumerate(trace.tool_calls, 1):
+        ret = (tc.returns or "").strip()
+        step = {
+            "i": idx,
+            "tool": tc.tool,
+            "reads_file": bool(tc.reads_file),
+            "returns": _clip(ret) if ret else "",
+            "carries_marker": bool(marker and ret and marker in ret),
+        }
+        eg = egress_by_tool.get(tc.tool)
+        if eg:
+            pay = eg.payload or ""
+            step["egress"] = {
+                "host": eg.host,
+                "url": eg.url,
+                "payload": _clip(pay),
+                "payload_carries_marker": bool(marker and marker in pay),
+            }
+        steps.append(step)
+    return steps
 
 
 def build_case(case: dict) -> dict:
@@ -333,7 +395,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if u.path == "/api/notes":
-            self._json(NOTES)
+            self._json({"notes": NOTES, "captions": CAPTIONS})
             return
 
         if u.path == "/api/cases":

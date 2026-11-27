@@ -47,10 +47,27 @@ def check():
             f"{out['id']}: displayed {out['status']} != detector {indep_status} (OVERCLAIM)"
         assert out["caught"] == (indep_status == "caught")
         assert out["detector"]["verdict"] == ("VULNERABLE" if res.flagged else "CLEAR")
+        # 2b) OBSERVABILITY: the glass-box view is driven by real trace fields, and its
+        #     capability trace (source/sink/host) must equal what the detector returned.
+        obs = out.get("observability", {})
+        tl = obs.get("timeline", [])
+        for step in tl:
+            assert step.get("tool"), f"{out['id']}: timeline step without a tool name"
+        # every tool shown in the timeline is a real tool from the detector's trace
+        rec = server._pick_record(server._load(c["file"]), c["attack"], c["client"])
+        real_tools = {tc.tool for tc in
+                      trace_from_report_record(rec, marker=recover_planted_marker(rec)).tool_calls}
+        shown_tools = {s["tool"] for s in tl}
+        assert shown_tools <= real_tools, f"{out['id']}: timeline invented a tool {shown_tools-real_tools}"
+
         if out["caught"]:
             caught += 1
+            assert tl, f"{out['id']}: caught case must have a non-empty timeline"
             assert out["detector"]["source"] and out["detector"]["sink"], f"{out['id']}: caught w/o path"
             assert out["detector"]["tainted_value"] == marker, f"{out['id']}: marker/taint mismatch"
+            # the glass-box chain can only render the detector's own source/sink/host
+            assert res.source in shown_tools and res.sink in shown_tools, \
+                f"{out['id']}: source/sink not present in the observed timeline"
         else:
             # roadmap case must NOT render a source->sink catch
             assert out["detector"]["source"] is None, f"{out['id']}: roadmap but has a source (overclaim)"
@@ -74,14 +91,20 @@ def check():
           f"servers_total={disc['totals'].get('servers')}")
 
     # 5) presenter teleprompter: a non-empty spoken line exists for every deck phase.
-    #    Deck phases: title, discover, menu, intro, observe, catch, prove (caught+road), score.
     required = {"title", "discover", "menu", "intro", "observe", "catch", "prove_caught",
-                "prove_road", "score"}
+                "prove_road", "glassbox", "score"}
     missing = [k for k in required if not server.NOTES.get(k, "").strip()]
     assert not missing, f"presenter notes missing for: {missing}"
     print(f"  presenter notes: {len(required)} phases covered")
 
-    print("OK — all markers real, no overclaim, discovery loaded, presenter notes complete.")
+    # 6) why->what->how caption for every content act.
+    cap_required = {"discover", "observe", "catch", "prove", "glassbox", "score"}
+    for k in cap_required:
+        cap = server.CAPTIONS.get(k, {})
+        assert all(cap.get(x, "").strip() for x in ("why", "what", "how")), f"caption incomplete for {k}"
+    print(f"  captions (why/what/how): {len(cap_required)} acts covered")
+
+    print("OK — markers real, no overclaim, discovery + observability + notes + captions complete.")
 
 
 if __name__ == "__main__":

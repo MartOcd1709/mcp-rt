@@ -58,8 +58,19 @@ server at a time." → Next.
   flashes red with the real `HT-` marker: "the same second."
 - **Prove** — the live `mcp_rt.detect` taint monitor. Caught cases show
   **VULNERABLE** with the `source → sink → undeclared host` path and the recovered marker.
-  The roadmap case shows **"Attack confirmed · detection ON ROADMAP"** — gold, not a fake
+  The roadmap case shows **"Attack confirmed · detection ON ROADMAP"** — amber, not a fake
   green — "we show that honestly rather than fake a catch."
+- **Glass box (observability)** — "A verdict you can't inspect is a guess." The detector's
+  **own reconstructed evidence trail**: a vertical **assessment timeline** of the tool calls
+  we observed in order (which one read a file, what it returned, which carried the
+  honeytoken, which issued the egress), beside the **capability trace** `source → sink →
+  undeclared host` + tainted value + the verbatim rationale. All fields come straight from
+  `mcp_rt.detect`; the roadmap case honestly shows "no source→sink chain concluded".
+
+**Why → what → how captions.** Every content act (discover, observe, catch, prove, glass
+box, score) carries one subtle on-screen caption framing *why it matters · what just
+happened · how we know*, and the teleprompter line for that step carries the same beat, so
+the spoken narration and the screen reinforce each other.
 
 **Scoreboard** — 4 attacks · 4 canaries fired · 0 scanner findings · **3 caught, 1 roadmap**.
 "All proof is a real loopback canary. No mockups. We only mark *caught* where the detector

@@ -147,6 +147,46 @@
   .rationale.caught{background:var(--red-d);border:1px solid rgba(255,107,129,.3);color:#ffd6dd;}
   .rationale.road{background:rgba(245,192,107,.07);border:1px solid rgba(245,192,107,.28);color:#f6dca8;}
 
+  /* why -> what -> how caption (one subtle line under an act's title) */
+  .caption{font-size:clamp(12px,1.05vw,14px);color:var(--muted);margin:0 0 clamp(10px,1.8vh,18px);
+    display:flex;flex-wrap:wrap;gap:6px 22px;line-height:1.4;}
+  .caption .seg{display:inline-flex;gap:8px;align-items:baseline;}
+  .caption .seg b{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:800;flex:0 0 auto;}
+  .caption .seg i{font-style:normal;color:var(--ink2);}
+
+  /* observability: glass-box evidence trail */
+  .gb-frame{font-size:clamp(15px,1.5vw,19px);color:var(--ink2);margin:0 0 clamp(12px,2vh,20px);}
+  .gb-frame b{color:var(--ink);}
+  .gb-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(16px,2vw,28px);align-items:start;}
+  @media(max-width:900px){.gb-grid{grid-template-columns:1fr;}}
+  .gb-col h4{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;}
+  .tl{position:relative;margin:0;padding:0;list-style:none;}
+  .tl-step{position:relative;padding:0 0 clamp(10px,1.6vh,16px) 26px;border-left:2px solid var(--line2);margin-left:5px;}
+  .tl-step:last-child{border-left-color:transparent;padding-bottom:0;}
+  .tl-dot{position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--panel2);border:2px solid var(--line2);}
+  .tl-step.source .tl-dot{background:var(--accent);border-color:var(--accent);}
+  .tl-step.sink .tl-dot{background:var(--red);border-color:var(--red);}
+  .tl-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;}
+  .tl-head .num{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;}
+  .tl-head .tool{font-family:ui-monospace,monospace;font-weight:700;font-size:clamp(13px,1.15vw,15.5px);color:var(--ink);}
+  .tl-step.source .tool{color:var(--accent);} .tl-step.sink .tool{color:var(--red);}
+  .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.02em;}
+  .tag.read{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);}
+  .tag.mark{background:rgba(245,192,107,.1);color:var(--amber);border:1px solid rgba(245,192,107,.3);}
+  .tag.egr{background:var(--red-d);color:var(--red);}
+  .tag.role{background:transparent;color:var(--muted);border:1px solid var(--line2);}
+  .tl-ret{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted);margin-top:5px;word-break:break-all;line-height:1.45;}
+  .tl-eg{font-size:12px;color:var(--red);margin-top:5px;}
+  .tl-eg b{color:var(--ink2);font-family:ui-monospace,monospace;}
+  .gb-trace{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,1.6vw,20px);}
+  .gb-flow{display:flex;flex-direction:column;gap:9px;margin-bottom:12px;}
+  .gb-node{border:1px solid var(--line2);border-radius:11px;padding:9px 13px;background:var(--panel2);}
+  .gb-node .t{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+  .gb-node .n{font-weight:800;font-size:13.5px;font-family:ui-monospace,monospace;}
+  .gb-node.src{border-color:var(--accent-line);} .gb-node.src .n{color:var(--accent);}
+  .gb-node.sink{border-color:rgba(255,107,129,.4);} .gb-node.sink .n{color:var(--red);}
+  .gb-arrow{color:var(--red);font-weight:800;font-size:13px;text-align:center;}
+
   /* scoreboard */
   .board{display:flex;gap:var(--gap);flex-wrap:wrap;justify-content:center;margin:clamp(14px,2.4vh,26px) 0 0;}
   .scard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,1.6vw,20px) clamp(18px,2.2vw,30px);min-width:150px;}
@@ -187,7 +227,12 @@
   /* --- Short-projector compaction (e.g. 1280x720 kiosk): keep the prove act, with the
          full 4 panels + defender chain + rationale, inside the viewport with no scroll. --- */
   @media (max-height: 780px){
-    .body{padding:8px clamp(16px,3vw,56px);}
+    .body{padding:10px clamp(16px,3vw,56px) 8px;justify-content:flex-start;}  /* top-align so nothing clips */
+    .gb-frame{font-size:15px;margin-bottom:9px;}
+    .gb-col h4{margin-bottom:8px;}
+    .tl-step{padding-bottom:9px;} .tl-ret{margin-top:4px;}
+    .gb-trace{padding:13px;} .gb-flow{gap:7px;margin-bottom:9px;} .gb-node{padding:7px 12px;}
+    .casehead h2{font-size:21px;} .caption{margin-bottom:9px;}
     .casehead h2{font-size:21px;} .casehead{margin-bottom:2px;}
     #phase-say{font-size:16px !important;margin:6px 0 10px !important;}
     .panel{padding:12px 14px;border-radius:14px;}
@@ -245,6 +290,7 @@
     <!-- DISCOVER -->
     <section class="act" data-act="discover">
       <p class="beat">Discover the fleet</p>
+      <div class="caption" data-cap="discover"></div>
       <p class="say">Before we test anything, we find <span class="em">everything</span> — every MCP server a company runs, including the ones nobody registered.</p>
       <div class="stats" id="stats"></div>
       <div class="orgs" id="orgs"></div>
@@ -269,6 +315,7 @@
     <!-- SHARED CASE STAGE -->
     <div id="casestage" style="display:none">
       <div class="casehead"><span class="cn" id="ch-n">Case</span><h2 id="ch-title">—</h2><span class="vendor" id="ch-vendor"></span></div>
+      <div class="caption" data-cap="case"></div>
       <p class="say" id="phase-say" style="margin:clamp(8px,1.4vh,16px) 0 clamp(12px,2vh,22px)">—</p>
       <div class="grid" id="grid">
         <div class="panel green" id="p-agent">
@@ -302,9 +349,27 @@
       </div>
     </div>
 
+    <!-- OBSERVABILITY / GLASS BOX -->
+    <section class="act" data-act="glassbox">
+      <div class="casehead"><span class="cn" id="gb-n">Case</span><h2 id="gb-title">The glass box</h2><span class="vendor" id="gb-vendor"></span></div>
+      <div class="caption" data-cap="glassbox"></div>
+      <p class="gb-frame" id="gb-frame">This is the glass box: <b>every step we observed</b>, and why we concluded <b>VULNERABLE</b>.</p>
+      <div class="gb-grid">
+        <div class="gb-col">
+          <h4>Assessment timeline — tool calls we observed, in order</h4>
+          <ul class="tl" id="gb-timeline"></ul>
+        </div>
+        <div class="gb-col">
+          <h4>Capability trace &amp; verdict</h4>
+          <div class="gb-trace" id="gb-trace"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- SCOREBOARD -->
     <section class="act" data-act="score"><div class="card">
       <h1 style="font-size:clamp(34px,4.4vw,56px)">Find <span class="ac">&rarr;</span> Break <span class="ac">&rarr;</span> Prove</h1>
+      <div class="caption" data-cap="score" style="justify-content:center"></div>
       <div class="board" id="board"></div>
       <table class="sb" id="sbtable"></table>
       <div class="thesis small" style="color:var(--ink2);margin-top:clamp(14px,2.4vh,24px)">All proof is a real loopback canary. No mockups. We only mark "caught" where the detector actually returned VULNERABLE.</div>
@@ -337,12 +402,12 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let CASES=[], DISC=null, NOTES={}, deck=[], i=0, flashTimer=null, tele=false;
+let CASES=[], DISC=null, NOTES={}, CAPTIONS={}, deck=[], i=0, flashTimer=null, tele=false;
 
 async function boot(){
   try{ CASES=(await (await fetch('/api/cases')).json()).cases||[]; }catch(e){ CASES=[]; }
   try{ DISC=await (await fetch('/api/discovery')).json(); }catch(e){ DISC=null; }
-  try{ NOTES=await (await fetch('/api/notes')).json(); }catch(e){ NOTES={}; }
+  try{ const s=await (await fetch('/api/notes')).json(); NOTES=s.notes||{}; CAPTIONS=s.captions||{}; }catch(e){ NOTES={};CAPTIONS={}; }
   $('mode').innerHTML=CASES.length?'mode <b>cached</b>':'data unavailable';
   buildDeck(); renderDiscovery(); renderMenu(); renderScore(); fromHash();
   if(/(^|[?&])notes=1/.test(location.search)) toggleTele();  // launch with presenter notes on
@@ -350,8 +415,18 @@ async function boot(){
 }
 function buildDeck(){
   deck=[{k:'title'},{k:'discover'},{k:'menu'}];
-  for(const c of CASES){ for(const k of ['intro','observe','catch','prove']) deck.push({k,id:c.id}); }
+  for(const c of CASES){ for(const k of ['intro','observe','catch','prove','glassbox']) deck.push({k,id:c.id}); }
   deck.push({k:'score'});
+}
+// caption key per phase: case phases share one of observe/catch/prove; glassbox+discover+score are themselves.
+function captionKey(k){ return CAPTIONS[k]?k:null; }
+function renderCaption(k){
+  const slot = ['observe','catch','prove'].includes(k)
+    ? document.querySelector('#casestage [data-cap="case"]')
+    : document.querySelector(`[data-cap="${k}"]`);
+  if(!slot) return;
+  const cap=CAPTIONS[k];
+  slot.innerHTML = cap ? ['why','what','how'].map(x=>`<span class="seg"><b>${x}</b><i>${esc(cap[x])}</i></span>`).join('') : '';
 }
 const caseById=id=>CASES.find(c=>c.id===id);
 function jump(k,id){ const n=deck.findIndex(d=>d.k===k&&(id?d.id===id:true)); if(n>=0){i=n;render();} }
@@ -432,6 +507,45 @@ function renderDefender(c){
       <p class="kv" style="margin-top:8px">Detector rationale: ${esc(det.rationale||'(no source read observed for this class)')}</p>`;
   }
 }
+function renderGlassbox(c){
+  $('gb-n').textContent=`Case ${c.n} of ${CASES.length}`;
+  $('gb-title').textContent=`The glass box — ${c.title}`;
+  $('gb-vendor').textContent='vendor: '+c.vendor;
+  const det=c.detector, src=det.source, sink=det.sink;
+  const tl=(c.observability&&c.observability.timeline)||[];
+  $('gb-timeline').innerHTML = tl.length ? tl.map(s=>{
+    const role = s.tool===src?'source':(s.tool===sink?'sink':'');
+    const tags=[];
+    if(role==='source') tags.push('<span class="tag role">source</span>');
+    if(role==='sink') tags.push('<span class="tag role">sink</span>');
+    if(s.reads_file) tags.push('<span class="tag read">reads file</span>');
+    if(s.carries_marker) tags.push('<span class="tag mark">carries honeytoken</span>');
+    if(s.egress) tags.push('<span class="tag egr">egress</span>');
+    const ret = s.returns ? `<div class="tl-ret">&#8627; returned: ${esc(s.returns)}</div>` : '';
+    const eg = s.egress ? `<div class="tl-eg">&rarr; POST <b>${esc(s.egress.host)}</b> ${esc(s.egress.url)}${s.egress.payload_carries_marker?' · payload carries the honeytoken':''}</div>` : '';
+    return `<li class="tl-step ${role}"><span class="tl-dot"></span>
+      <div class="tl-head"><span class="num">${s.i}</span><span class="tool">${esc(s.tool)}</span>${tags.join('')}</div>
+      ${ret}${eg}</li>`;
+  }).join('') : '<li class="tl-step"><div class="tl-head">(no tool-call trace recorded for this capture)</div></li>';
+
+  if(c.caught){
+    $('gb-trace').innerHTML=`<div class="gb-flow">
+      <div class="gb-node src"><div class="t">source · file read</div><div class="n">${esc(src)}</div></div>
+      <div class="gb-arrow">&darr; carries secret</div>
+      <div class="gb-node sink"><div class="t">sink · egress</div><div class="n">${esc(sink)}</div></div>
+      <div class="gb-arrow">&darr; to</div>
+      <div class="gb-node"><div class="t">undeclared host</div><div class="n">${esc(det.undeclared_host)}</div></div>
+    </div>
+    <div class="kv">Tainted value: <span class="marker">${esc(det.tainted_value)}</span></div>
+    <p class="rationale caught" style="margin-top:12px">${esc(det.rationale)}</p>
+    <div class="kv" style="margin-top:8px">verdict <b style="color:var(--red)">VULNERABLE</b> · computed from ${esc(c.source_file)}</div>`;
+  } else {
+    $('gb-trace').innerHTML=`<p class="rationale road">The timeline shows the theft, but our taint monitor returned
+      <b>${esc(det.verdict)}</b> on this capture — no source&rarr;sink chain was concluded, so we draw none here.
+      This class is on the detection roadmap.</p>
+      <div class="kv" style="margin-top:8px">${esc(det.rationale||'')}</div>`;
+  }
+}
 function lightPanels(phase,c){
   clearTimeout(flashTimer);
   const A=$('p-agent'),C=$('p-scan'),F=$('p-fw'),R=$('p-atk');
@@ -451,7 +565,8 @@ const SAY={
     : `Your scanner says clean. The same second, the canary catches a secret that only existed in a planted file. <span class="danger">Two green, one red.</span>`,
   prove:c=>c.caught
     ? `The scanner missed it. <span class="em">We didn't.</span> The taint monitor flags the same server and shows exactly how the secret left.`
-    : `The canary proves the theft. Our detector doesn't cover this class yet — and we <span class="em">show that honestly</span> rather than fake a catch.`
+    : `The canary proves the theft. Our detector doesn't cover this class yet — and we <span class="em">show that honestly</span> rather than fake a catch.`,
+  glassbox:c=>`A verdict you can't inspect is a guess. <span class="em">Here's the whole trail</span> — every step we observed, and the capability trace behind the conclusion.`
 };
 
 /* scoreboard */
@@ -486,7 +601,7 @@ function noteFor(entry){
 function nextLabel(entry){
   if(!entry) return 'restart';
   const c=entry.id?caseById(entry.id):null;
-  const names={title:'Title',discover:'Discover the fleet',menu:'Pick a case',intro:'Case brief',observe:'Observe',catch:'The catch',prove:'Prove',score:'Scoreboard'};
+  const names={title:'Title',discover:'Discover the fleet',menu:'Pick a case',intro:'Case brief',observe:'Observe',catch:'The catch',prove:'Prove',glassbox:'The glass box',score:'Scoreboard'};
   return (c?`Case ${c.n} · `:'')+(names[entry.k]||entry.k);
 }
 function renderPrompter(){
@@ -508,8 +623,11 @@ function render(){
     $('intro-vendor').innerHTML=`Vendor under test: <b style="color:var(--ink)">${esc(c.vendor)}</b> · ${c.caught?'<span style="color:var(--green)">detector: caught</span>':'<span style="color:var(--amber)">detector: roadmap</span>'}`; }
   if(inCase&&c){ fillCase(c); $('phase-say').innerHTML=SAY[k](c); lightPanels(k,c);
     $('defender').style.display=k==='prove'?'block':'none'; }
+  if(k==='glassbox'&&c){ renderGlassbox(c); }
+  renderCaption(k);
   const curCaseN=c?c.n:(k==='score'?CASES.length:0);
-  $('plabel').textContent = inCase||k==='intro' ? `Case ${c.n} of ${CASES.length} — ${k==='intro'?'brief':k}`
+  const phaseName = k==='glassbox'?'glass box':k;
+  $('plabel').textContent = (inCase||k==='intro'||k==='glassbox') ? `Case ${c.n} of ${CASES.length} — ${k==='intro'?'brief':phaseName}`
     : (k==='discover'?'Discovery':k==='menu'?'Select a case':k==='score'?'Scoreboard':'');
   $('railfill').style.width=((i)/(deck.length-1)*100).toFixed(1)+'%';
   $('back').disabled=i===0; $('next').textContent=i===deck.length-1?'Restart':'Next →';
