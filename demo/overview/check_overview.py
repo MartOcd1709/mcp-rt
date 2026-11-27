@@ -66,7 +66,23 @@ def check():
     assert "Roadmap — our direction, not yet shipped at scale" in HTML, "correlation not labelled ROADMAP"
     assert 'data-scene="canary"' in HTML and 'data-scene="cmdb"' in HTML and 'data-scene="prove"' in HTML
 
-    print("OK — real figures match sources, marker real, correlation labelled ROADMAP.")
+    # 6) every scene in the SCENES array has a section, a caption slot, a caption entry and
+    #    a presenter note — including the new motivational opener.
+    scenes = re.findall(r"\{id:'(\w+)'", re.search(r"const SCENES=\[(.+?)\];", HTML, re.S).group(1))
+    assert scenes[0] == "why", f"first scene should be 'why', got {scenes[0]}"
+    assert len(scenes) == 8, f"expected 8 scenes, got {len(scenes)}: {scenes}"
+    cap_block = re.search(r"const CAPTIONS=\{(.+?)\n\};", HTML, re.S).group(1)
+    note_block = re.search(r"const NOTES=\{(.+?)\n\};", HTML, re.S).group(1)
+    for s in scenes:
+        assert f'data-scene="{s}"' in HTML, f"no section for scene {s}"
+        assert f'data-cap="{s}"' in HTML, f"no caption slot for scene {s}"
+        assert re.search(rf"\b{s}:\{{", cap_block), f"no caption entry for scene {s}"
+        assert re.search(rf'\b{s}:"', note_block), f"no presenter note for scene {s}"
+    # the hook is grounded only in real, reused figures (the fleet's unregistered count).
+    assert 'id="why-stat"' in HTML and "were unregistered" in HTML, "grounded hook stat missing"
+    print(f"  scenes: {len(scenes)} ({', '.join(scenes)}) — each has caption + note")
+
+    print("OK — real figures match sources, marker real, correlation labelled ROADMAP, 8 scenes complete.")
 
 
 if __name__ == "__main__":
