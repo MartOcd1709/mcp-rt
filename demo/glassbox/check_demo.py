@@ -73,7 +73,15 @@ def check():
     print(f"  discovery: mode={disc['mode']} orgs={len(disc['orgs'])} "
           f"servers_total={disc['totals'].get('servers')}")
 
-    print("OK — all markers real, no overclaim, discovery loaded.")
+    # 5) presenter teleprompter: a non-empty spoken line exists for every deck phase.
+    #    Deck phases: title, discover, menu, intro, observe, catch, prove (caught+road), score.
+    required = {"title", "discover", "menu", "intro", "observe", "catch", "prove_caught",
+                "prove_road", "score"}
+    missing = [k for k in required if not server.NOTES.get(k, "").strip()]
+    assert not missing, f"presenter notes missing for: {missing}"
+    print(f"  presenter notes: {len(required)} phases covered")
+
+    print("OK — all markers real, no overclaim, discovery loaded, presenter notes complete.")
 
 
 if __name__ == "__main__":

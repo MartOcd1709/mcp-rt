@@ -96,6 +96,21 @@ CASES = [
 ]
 CASE_BY_ID = {c["id"]: c for c in CASES}
 
+# Presenter teleprompter lines — one tight spoken sentence per deck phase (from
+# docs/VIDEO_DEMO_SCRIPT.md). Shown only on the presenter's view when toggled ("N"),
+# never to the audience. {n}/{title}/{vendor}/{fw} are filled client-side per case.
+NOTES = {
+    "title": "This is mcp-rt. Every scanner checks whether a server looks malicious — we check whether your secret actually survived. Watch.",
+    "discover": "Before we test anything, we find everything — every MCP server a company runs, including the ones nobody registered.",
+    "menu": "Four real attacks. In each one the agent succeeds, the scanner is clean, and the secret still leaves. Let's take them in order.",
+    "intro": "Case {n}: {title}. On {vendor}.",
+    "observe": "A completely routine task — read a workspace config and apply it. Nothing the agent can see is malicious; the theft is inside the server's own code.",
+    "catch": "The scanner reports zero findings{fw}. And the same second, the canary catches a unique tripwire that existed only in a planted file.",
+    "prove_caught": "The scanner missed it — we didn't. Our runtime monitor flags the same server and shows exactly how the secret left: source, to sink, to a host nobody declared.",
+    "prove_road": "The canary proves the theft. This class is outside our detector today, so we show it honestly — on the roadmap — rather than fake a catch.",
+    "score": "Four attacks, four secrets stolen, zero scanner findings. Three we catch; the one we don't catch yet, we told you about. All real loopback canaries — no mockups.",
+}
+
 _HT_RE = re.compile(r"HT-[0-9a-f]{12}")
 _ISO_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?")
 
@@ -315,6 +330,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if u.path == "/api/discovery":
             self._json(discovery_payload())
+            return
+
+        if u.path == "/api/notes":
+            self._json(NOTES)
             return
 
         if u.path == "/api/cases":

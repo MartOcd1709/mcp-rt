@@ -19,9 +19,16 @@ Stdlib + vanilla JS only — no venv, no framework, no CDN, **no external networ
 ## Controls (keyboard-driven for stage)
 
 - **Space / → / Enter** — next step   **←** — back   (on-screen **Next** / **Back** too)
+- **N** — toggle the **presenter teleprompter** (a subtle lower-third with the exact line
+  to say for this step + a "Next:" hint). Off by default so the audience never sees it;
+  launch with it already on via `…:8777/?notes=1`.
 - **Cases** (top bar) — jump to the selector   **Scoreboard** — jump to the recap
 - Deep-link any step: `#<phase>:<case>` e.g. `…:8777/#catch:egress`, or `#score`
-- Progress shows **Case X of 4** with pips; the mode badge shows **cached**.
+- Progress is a thin top **rail** + **Case X of 4**; the mode badge shows **cached**.
+
+Projector / kiosk: designed for full-screen (F11) and verified in headless Chromium at
+both **1920×1080** and **1280×720** with no clipping and no scrollbars. System font stack
+only (no CDN/web fonts) so it renders identically offline.
 
 ## Run-of-show (read this aloud)
 

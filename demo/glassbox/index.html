@@ -5,206 +5,271 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mcp-rt — Glass Box</title>
 <style>
+  /* ---- Keynote theme: restrained dark, ONE accent (indigo). Green/red/amber are
+         verdict semantics only, used sparingly so the red canary flash is the climax. ---- */
   :root{
-    --bg:#070b14; --bg2:#0b1220; --panel:#111a2b; --ink:#eaf0fa; --muted:#8a99b4;
-    --line:#223049; --green:#34d399; --green-d:#064e3b; --red:#fb7185; --red-d:#4c0519;
-    --blue:#60a5fa; --gold:#fbbf24; --shadow:#f0abfc;
+    --bg:#06080f; --bg2:#0a0f1c; --panel:#0f1626; --panel2:#131d30;
+    --ink:#eef2fb; --ink2:#c3cde0; --muted:#7c89a6; --line:#1e2a42; --line2:#28374f;
+    --accent:#6ea8fe; --accent-soft:rgba(110,168,254,.16); --accent-line:rgba(110,168,254,.4);
+    --green:#36d399; --green-d:#06301f; --red:#ff6b81; --red-d:#3b0712; --amber:#f5c06b;
+    /* fluid scale: readable from the back of the room, safe at 720p and 1080p */
+    --h1:clamp(40px,6.4vw,84px); --h2:clamp(22px,2.5vw,34px); --say:clamp(17px,2.05vw,27px);
+    --pad:clamp(16px,2.4vw,40px); --gap:clamp(12px,1.5vw,20px);
   }
   *{box-sizing:border-box}
-  html,body{height:100%}
-  html{background:#070b14}
-  body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#0d1830,#070b14 60%);
-    color:var(--ink);font:18px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif;
-    overflow-x:hidden;}
-  code,.mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;}
-  .stage{max-width:1280px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 24px 116px;}
-  .top{display:flex;align-items:center;gap:14px;padding:18px 2px;color:var(--muted);font-size:14px;}
-  .top .brand{font-weight:800;letter-spacing:.04em;color:var(--ink);text-transform:uppercase;font-size:14px;}
-  .top .brand span{color:var(--blue);}
-  .top .navbtn{background:none;border:1px solid var(--line);color:var(--muted);font-size:12px;
-    padding:5px 11px;border-radius:999px;cursor:pointer;font-weight:600;}
-  .top .navbtn:hover{color:var(--ink);border-color:#36507a;}
-  .progress{margin-left:auto;display:flex;align-items:center;gap:10px;}
-  .plabel{font-size:13px}
-  .pips{display:flex;gap:6px}
-  .pip{width:30px;height:5px;border-radius:3px;background:var(--line);transition:.3s}
-  .pip.done{background:var(--blue)} .pip.now{background:var(--gold)}
-  .mode{border:1px dashed var(--line);padding:4px 10px;border-radius:999px;font-size:12px;}
-  .mode b{color:var(--green)}
-  .body{flex:1;display:flex;flex-direction:column;justify-content:center;}
-  .act{display:none;animation:fade .45s ease both;}
-  .act.show{display:block;}
-  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .beat{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 6px;}
-  .say{font-size:23px;line-height:1.4;max-width:1000px;margin:0 0 24px;font-weight:500;}
-  .say .hi{color:var(--blue)} .say .danger{color:var(--red)} .say .ok{color:var(--green)}
-  .card{text-align:center;padding:18px 0;}
-  .card h1{font-size:70px;margin:0;letter-spacing:-.02em;line-height:1;}
-  .card h1 span{color:var(--blue)}
-  .card .sub{font-size:21px;color:var(--muted);margin:16px 0 8px;}
-  .card .thesis{font-size:25px;max-width:900px;margin:22px auto 0;}
-  .card .thesis b{color:var(--gold)}
-  .card .cta{margin-top:30px;color:var(--muted);font-size:16px;}
-  kbd{background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;
-    padding:3px 9px;margin:0 2px;font-size:14px;}
+  html,body{height:100%;overflow:hidden}
+  html{background:var(--bg)}
+  body{margin:0;color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:18px;line-height:1.5;letter-spacing:-.005em;
+    background:radial-gradient(1400px 820px at 50% -14%,#11203c 0%,#06080f 58%);
+    -webkit-font-smoothing:antialiased;}
+  code,.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;}
+  .app{height:100vh;display:flex;flex-direction:column;}
+
+  /* header + progress rail */
+  header{display:flex;align-items:center;gap:16px;padding:14px clamp(20px,3vw,48px) 0;flex:0 0 auto;}
+  .wordmark{font-weight:800;letter-spacing:.06em;font-size:14px;text-transform:uppercase;color:var(--ink);}
+  .wordmark b{color:var(--accent);font-weight:800;}
+  .navbtn{background:transparent;border:1px solid var(--line2);color:var(--muted);font-size:12px;
+    font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer;transition:.18s;}
+  .navbtn:hover{color:var(--ink);border-color:var(--accent-line);}
+  .hdr-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted);}
+  .caselabel{letter-spacing:.02em;}
+  .mode{border:1px solid var(--line2);padding:4px 11px;border-radius:999px;font-size:11.5px;}
+  .mode b{color:var(--green);font-weight:700;}
+  .rail{height:3px;background:var(--line);margin:12px clamp(20px,3vw,48px) 0;border-radius:2px;overflow:hidden;flex:0 0 auto;}
+  .rail>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#9cc4ff);
+    border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+  /* stage body */
+  .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(10px,2vh,30px) clamp(20px,4vw,72px);overflow:hidden;}
+  .wrap{width:100%;max-width:1200px;margin:0 auto;}
+  .act{display:none;}
+  .act.show{display:block;animation:slidein .5s cubic-bezier(.22,.61,.36,1) both;}
+  @keyframes slidein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .beat{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 10px;font-weight:700;}
+  .say{font-size:var(--say);line-height:1.38;max-width:1040px;margin:0 0 clamp(14px,2.4vh,30px);font-weight:450;color:var(--ink);}
+  .say .em{color:var(--accent);font-weight:600;} .say .danger{color:var(--red);font-weight:600;} .say .ok{color:var(--green);font-weight:600;}
+
+  /* cards (title / intro / score) */
+  .card{text-align:center;}
+  .card h1{font-size:var(--h1);margin:0;letter-spacing:-.025em;line-height:1.02;font-weight:800;}
+  .card h1 .ac{color:var(--accent);}
+  .card .sub{font-size:clamp(14px,1.5vw,20px);color:var(--muted);margin:14px 0 0;letter-spacing:.02em;}
+  .card .thesis{font-size:var(--h2);max-width:900px;margin:clamp(16px,3vh,30px) auto 0;font-weight:450;line-height:1.35;}
+  .card .thesis .ac{color:var(--accent);font-weight:600;}
+  .card .thesis.small{font-size:clamp(15px,1.6vw,20px);color:var(--muted);margin-top:14px;}
+  .card .cta{margin-top:clamp(18px,3vh,34px);color:var(--muted);font-size:15px;}
+  kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:7px;
+    padding:3px 9px;margin:0 2px;font-size:13px;color:var(--ink2);font-family:inherit;}
+
   /* discovery */
-  .stats{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 22px;}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 22px;min-width:150px;}
-  .stat .n{font-size:40px;font-weight:800;line-height:1;}
-  .stat .l{color:var(--muted);font-size:14px;margin-top:6px;text-transform:uppercase;letter-spacing:.06em;}
-  .stat.warn .n{color:var(--shadow)} .stat.good .n{color:var(--green)} .stat.bad .n{color:var(--red)}
-  .orgs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .stats{display:flex;flex-wrap:wrap;gap:var(--gap);margin:0 0 clamp(14px,2.4vh,26px);}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(10px,1.4vw,18px) clamp(16px,2vw,26px);min-width:140px;flex:1;}
+  .stat .n{font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1;letter-spacing:-.02em;}
+  .stat .l{color:var(--muted);font-size:12.5px;margin-top:8px;text-transform:uppercase;letter-spacing:.07em;}
+  .stat.warn .n{color:var(--amber);}
+  .orgs{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap);}
   @media(max-width:880px){.orgs{grid-template-columns:1fr}}
-  .org{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;}
-  .org h4{margin:0 0 4px;font-size:19px;}
-  .org .meta{color:var(--muted);font-size:13px;margin-bottom:10px;}
-  .srv{display:flex;align-items:center;gap:10px;font-size:14px;padding:5px 0;border-top:1px solid var(--line);}
-  .srv .nm{font-family:ui-monospace,monospace;}
-  .srv .kind{margin-left:auto;font-size:12px;color:var(--muted);}
-  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;}
-  .b-shadow{background:rgba(240,171,252,.14);color:var(--shadow);border:1px solid rgba(240,171,252,.3);}
+  .org{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;}
+  .org h4{margin:0 0 4px;font-size:18px;font-weight:700;}
+  .org .meta{color:var(--muted);font-size:12.5px;margin-bottom:10px;}
+  .srv{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line);}
+  .srv .nm{font-family:ui-monospace,monospace;color:var(--ink2);}
+  .srv .kind{margin-left:auto;font-size:11.5px;color:var(--muted);}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:999px;letter-spacing:.02em;}
+  .b-shadow{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);}
   .b-vuln{background:var(--red-d);color:var(--red);}
+  .foot-note{color:var(--muted);font-size:14px;margin-top:clamp(12px,2vh,20px);}
+  .foot-note .ac{color:var(--accent);font-weight:600;}
+
   /* menu */
-  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:4px 0 8px;}
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap);}
   @media(max-width:880px){.tiles{grid-template-columns:1fr}}
-  .tile{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;
-    padding:18px 20px;cursor:pointer;transition:.15s;color:var(--ink);}
-  .tile:hover{border-color:#36507a;background:#15213a;}
-  .tile .cn{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
-  .tile h4{margin:4px 0 6px;font-size:20px;}
-  .tile p{margin:0;color:var(--muted);font-size:14px;}
-  .tile .foot{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px;}
-  .chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;}
-  .c-caught{background:var(--green-d);color:var(--green);} .c-road{background:rgba(251,191,36,.12);color:var(--gold);border:1px solid rgba(251,191,36,.3);}
-  .c-vendor{color:var(--muted)}
+  .tile{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:clamp(14px,1.8vw,22px);cursor:pointer;transition:transform .18s,border-color .18s,background .18s;color:var(--ink);}
+  .tile:hover{transform:translateY(-2px);border-color:var(--accent-line);background:var(--panel2);}
+  .tile .cn{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;}
+  .tile h4{margin:6px 0 6px;font-size:19px;font-weight:700;}
+  .tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.4;}
+  .tile .tfoot{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:12.5px;}
+  .chip{font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:999px;letter-spacing:.02em;}
+  .c-caught{background:var(--green-d);color:var(--green);} .c-road{background:rgba(245,192,107,.1);color:var(--amber);border:1px solid rgba(245,192,107,.32);}
+  .c-vendor{color:var(--muted);}
+
   /* case header + panels */
-  .casehead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:4px;}
-  .casehead .cn{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);}
-  .casehead h2{margin:0;font-size:28px;}
-  .casehead .vendor{color:var(--muted);font-size:15px;}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:4px;}
+  .casehead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:4px;}
+  .casehead .cn{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;}
+  .casehead h2{margin:0;font-size:var(--h2);font-weight:800;letter-spacing:-.015em;}
+  .casehead .vendor{color:var(--muted);font-size:14px;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);}
   .grid.four{grid-template-columns:repeat(4,1fr);}
-  @media(max-width:1000px){.grid,.grid.four{grid-template-columns:1fr 1fr}}
-  @media(max-width:680px){.grid,.grid.four{grid-template-columns:1fr}}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;
-    min-height:258px;opacity:.26;filter:grayscale(.7) brightness(.8);
-    transition:opacity .55s,filter .55s,box-shadow .35s,border-color .35s;}
-  .panel.on{opacity:1;filter:none;}
-  .panel.green.on{border-color:rgba(52,211,153,.5);}
-  .panel.red.on{border-color:rgba(251,113,133,.6);}
-  .panel .eye{font-size:12.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);}
-  .panel h3{margin:6px 0 14px;font-size:20px;}
-  .verdict{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:15px;padding:7px 14px;border-radius:999px;}
+  @media(max-width:980px){.grid,.grid.four{grid-template-columns:1fr 1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,1.5vw,22px);
+    opacity:.22;filter:grayscale(.65) brightness(.82);
+    transition:opacity .6s cubic-bezier(.4,0,.2,1),filter .6s cubic-bezier(.4,0,.2,1),box-shadow .35s,border-color .35s,transform .6s cubic-bezier(.4,0,.2,1);
+    transform:translateY(6px);}
+  .panel.on{opacity:1;filter:none;transform:none;}
+  .panel.green.on{border-color:rgba(54,211,153,.45);} .panel.red.on{border-color:rgba(255,107,129,.55);}
+  .panel .eye{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+  .panel h3{margin:7px 0 13px;font-size:clamp(16px,1.5vw,20px);font-weight:700;}
+  .verdict{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:14px;padding:7px 14px;border-radius:999px;letter-spacing:.01em;}
   .v-green{background:var(--green-d);color:var(--green);} .v-red{background:var(--red-d);color:var(--red);}
-  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
-  .d-green{background:var(--green)} .d-red{background:var(--red)}
-  .pbody{margin-top:14px;font-size:15px;color:#cdd7e8;}
-  .pbody .big{font-size:17px;font-weight:600;color:var(--ink)}
-  .kv{margin-top:11px;font-size:13.5px;color:var(--muted)}
-  .marker{font-weight:800;color:var(--gold);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);
-    padding:4px 10px;border-radius:8px;display:inline-block;word-break:break-all;font-family:ui-monospace,monospace;}
-  .panel.flash{animation:flash 1.1s ease;}
-  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(251,113,133,.6)}55%{box-shadow:0 0 0 20px rgba(251,113,133,0)}100%{box-shadow:0 0 0 0 rgba(251,113,133,0)}}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .d-green{background:var(--green);} .d-red{background:var(--red);}
+  .pbody{margin-top:13px;font-size:clamp(13px,1.05vw,15px);color:var(--ink2);line-height:1.5;}
+  .pbody .big{font-size:clamp(14px,1.12vw,16.5px);font-weight:600;color:var(--ink);}
+  .kv{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .marker{font-weight:800;color:var(--amber);background:rgba(245,192,107,.1);border:1px solid rgba(245,192,107,.32);
+    padding:4px 10px;border-radius:8px;display:inline-block;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;}
+  .panel.flash{animation:flash 1.15s cubic-bezier(.2,.7,.3,1);}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,107,129,.6)}55%{box-shadow:0 0 0 22px rgba(255,107,129,0)}100%{box-shadow:0 0 0 0 rgba(255,107,129,0)}}
+
   /* defender */
-  .defender{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);overflow:hidden;}
-  .defhead{padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);}
-  .defhead.caught{background:linear-gradient(90deg,#1a0a12,#0b1220);}
-  .defhead.road{background:linear-gradient(90deg,#1c1403,#0b1220);}
-  .defhead h2{margin:0;font-size:21px;}
-  .defhead h2 b.vuln{color:var(--red)} .defhead h2 b.road{color:var(--gold)}
-  .pill{background:rgba(96,165,250,.12);color:var(--blue);font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid rgba(96,165,250,.3);}
-  .defhead .src{margin-left:auto;font-size:12px;color:var(--muted)}
-  .defbody{padding:20px;}
-  .chain{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;}
-  .node{border:1px solid var(--line);border-radius:12px;padding:11px 15px;background:var(--panel);}
-  .node .t{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-  .node .n{font-weight:800;font-size:15px;font-family:ui-monospace,monospace}
-  .arrow{color:var(--red);font-weight:800;font-size:15px}
-  .rationale{border-radius:12px;padding:13px 16px;font-size:14.5px;}
-  .rationale.caught{background:var(--red-d);border:1px solid rgba(251,113,133,.35);color:#fecdd3;}
-  .rationale.road{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);color:#fde68a;}
+  .defender{margin-top:var(--gap);border:1px solid var(--line);border-radius:18px;background:var(--bg2);overflow:hidden;
+    animation:slidein .5s cubic-bezier(.22,.61,.36,1) both;}
+  .defhead{padding:13px clamp(16px,2vw,22px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--line);}
+  .defhead.caught{background:linear-gradient(90deg,rgba(59,7,18,.6),var(--bg2));}
+  .defhead.road{background:linear-gradient(90deg,rgba(245,192,107,.08),var(--bg2));}
+  .defhead h2{margin:0;font-size:clamp(16px,1.6vw,21px);font-weight:800;}
+  .defhead h2 b.vuln{color:var(--red);} .defhead h2 b.road{color:var(--amber);}
+  .pill{background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid var(--accent-line);}
+  .defhead .src{margin-left:auto;font-size:11.5px;color:var(--muted);}
+  .defbody{padding:clamp(14px,1.6vw,20px);}
+  .chain{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;}
+  .node{border:1px solid var(--line2);border-radius:12px;padding:10px 15px;background:var(--panel);}
+  .node .t{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+  .node .n{font-weight:800;font-size:14px;font-family:ui-monospace,monospace;}
+  .arrow{color:var(--red);font-weight:800;font-size:14px;}
+  .rationale{border-radius:12px;padding:12px 16px;font-size:13.5px;line-height:1.5;}
+  .rationale.caught{background:var(--red-d);border:1px solid rgba(255,107,129,.3);color:#ffd6dd;}
+  .rationale.road{background:rgba(245,192,107,.07);border:1px solid rgba(245,192,107,.28);color:#f6dca8;}
+
   /* scoreboard */
-  .board{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:18px 0 6px;}
-  .scard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 26px;min-width:160px;}
-  .scard .n{font-size:48px;font-weight:800;line-height:1}
-  .scard .l{color:var(--muted);font-size:13px;margin-top:8px;text-transform:uppercase;letter-spacing:.06em}
-  table.sb{width:100%;max-width:980px;margin:18px auto 0;border-collapse:collapse;font-size:14px}
-  table.sb th,table.sb td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
-  table.sb th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.05em}
-  table.sb td.mono{font-family:ui-monospace,monospace;color:var(--gold)}
-  /* controls */
-  .controls{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(0deg,#070b14,rgba(7,11,20,.6));border-top:1px solid var(--line);padding:16px 24px;}
-  .controls .inner{max-width:1280px;margin:0 auto;width:100%;display:flex;align-items:center;gap:12px;}
-  button{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;border:1px solid var(--line);padding:12px 22px;background:var(--panel);color:var(--ink);transition:.15s;}
-  button:hover{border-color:#36507a;background:#15213a;}
-  button:disabled{opacity:.35;cursor:not-allowed;}
-  #next{background:var(--blue);border-color:var(--blue);color:#06121f;font-size:18px;padding:13px 30px;}
-  #next:hover{background:#3b8ef0;}
-  .hint{margin-left:auto;color:var(--muted);font-size:13px;}
-  .fine{color:var(--muted);font-size:12.5px;line-height:1.6;margin:20px auto 0;max-width:1040px;text-align:center;}
-  .fine b{color:var(--ink)}
+  .board{display:flex;gap:var(--gap);flex-wrap:wrap;justify-content:center;margin:clamp(14px,2.4vh,26px) 0 0;}
+  .scard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,1.6vw,20px) clamp(18px,2.2vw,30px);min-width:150px;}
+  .scard .n{font-size:clamp(30px,4vw,52px);font-weight:800;line-height:1;letter-spacing:-.02em;}
+  .scard .l{color:var(--muted);font-size:12px;margin-top:9px;text-transform:uppercase;letter-spacing:.06em;}
+  .scard.good .n{color:var(--green);} .scard.bad .n{color:var(--red);} .scard.road .n{color:var(--amber);}
+  table.sb{width:100%;max-width:1000px;margin:clamp(14px,2.4vh,24px) auto 0;border-collapse:collapse;font-size:13.5px;}
+  table.sb th,table.sb td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);}
+  table.sb th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.06em;}
+  table.sb td.mono{font-family:ui-monospace,monospace;color:var(--amber);}
+
+  /* persistent footer scope + controls */
+  footer{flex:0 0 auto;border-top:1px solid var(--line);background:linear-gradient(0deg,#06080f,rgba(6,8,15,.75));}
+  .scope{padding:8px clamp(20px,3vw,48px) 0;color:var(--muted);font-size:11px;line-height:1.5;text-align:center;max-width:1300px;margin:0 auto;}
+  .scope b{color:var(--ink2);}
+  .controls{display:flex;align-items:center;gap:12px;padding:10px clamp(20px,3vw,48px) 14px;max-width:1300px;margin:0 auto;}
+  button.nav{font:inherit;font-weight:700;cursor:pointer;border-radius:12px;border:1px solid var(--line2);
+    padding:11px 22px;background:var(--panel);color:var(--ink);transition:.18s;}
+  button.nav:hover{border-color:var(--accent-line);background:var(--panel2);}
+  button.nav:disabled{opacity:.3;cursor:not-allowed;}
+  #next{background:var(--accent);border-color:var(--accent);color:#05101f;font-size:17px;padding:12px 30px;}
+  #next:hover{background:#88b8ff;}
+  .hint{margin-left:auto;color:var(--muted);font-size:12.5px;}
+
+  /* teleprompter lower-third (presenter view only; hidden by default) */
+  .prompter{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:92px;
+    width:min(1100px,92vw);background:rgba(10,15,28,.94);border:1px solid var(--accent-line);
+    border-radius:16px;padding:14px 20px;box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:40;}
+  .prompter.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  .prompter .say-lbl{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700;}
+  .prompter .line{font-size:clamp(17px,1.8vw,23px);line-height:1.4;margin-top:4px;color:var(--ink);font-weight:500;}
+  .prompter .nxt{margin-top:9px;font-size:12.5px;color:var(--muted);}
+  .prompter .nxt b{color:var(--ink2);font-weight:600;}
+  .tele-badge{font-size:11px;color:var(--muted);}
+  .tele-badge.on{color:var(--accent);}
+
+  /* --- Short-projector compaction (e.g. 1280x720 kiosk): keep the prove act, with the
+         full 4 panels + defender chain + rationale, inside the viewport with no scroll. --- */
+  @media (max-height: 780px){
+    .body{padding:8px clamp(16px,3vw,56px);}
+    .casehead h2{font-size:21px;} .casehead{margin-bottom:2px;}
+    #phase-say{font-size:16px !important;margin:6px 0 10px !important;}
+    .panel{padding:12px 14px;border-radius:14px;}
+    .panel h3{margin:5px 0 9px;font-size:16px;}
+    .panel .verdict{font-size:13px;padding:6px 12px;}
+    .pbody{margin-top:9px;font-size:12.5px;line-height:1.42;}
+    .pbody .big{font-size:13.5px;}
+    .panel .kv{margin-top:7px;font-size:11.5px;}
+    .defender{margin-top:10px;border-radius:14px;}
+    .defhead{padding:9px 16px;} .defhead h2{font-size:16px;}
+    .defbody{padding:12px 16px;}
+    .chain{margin-bottom:9px;gap:9px;} .node{padding:8px 12px;}
+    .rationale{padding:9px 13px;font-size:12.5px;line-height:1.4;}
+    .marker{font-size:12px;padding:3px 8px;}
+    footer .scope{padding-top:6px;font-size:10px;}
+    .controls{padding:8px clamp(16px,3vw,56px) 10px;}
+    button.nav{padding:9px 18px;} #next{padding:10px 24px;font-size:16px;}
+    /* discover: fit stats + 4 org cards without clipping */
+    .stats{margin-bottom:12px;} .stat{padding:8px 18px;} .stat .n{font-size:26px;} .stat .l{margin-top:5px;font-size:11px;}
+    .act[data-act="discover"] .say{font-size:16px;margin-bottom:10px;}
+    .org{padding:11px 15px;} .org h4{font-size:16px;} .org .meta{margin-bottom:7px;font-size:11.5px;}
+    .srv{padding:4px 0;font-size:12.5px;} .foot-note{margin-top:10px;font-size:12.5px;}
+  }
+  @media (max-height: 680px){
+    #phase-say{display:none;}  /* narration is on the teleprompter at this height */
+    .pbody .kv:last-child{display:none;}
+  }
 </style>
 </head>
 <body data-step="title">
-<div class="stage">
-  <div class="top">
-    <div class="brand">mcp&#8209;rt <span>// Glass Box</span></div>
+<div class="app">
+  <header>
+    <div class="wordmark">mcp<b>·</b>rt <span style="color:var(--muted)">Glass Box</span></div>
     <button class="navbtn" id="btn-menu">Cases</button>
     <button class="navbtn" id="btn-score">Scoreboard</button>
-    <div class="progress">
-      <span class="plabel" id="plabel"></span>
-      <span class="pips" id="pips"></span>
+    <div class="hdr-right">
+      <span class="caselabel" id="plabel"></span>
+      <span class="tele-badge" id="telebadge">N · notes</span>
       <span class="mode" id="mode">loading…</span>
     </div>
-  </div>
+  </header>
+  <div class="rail"><span id="railfill"></span></div>
 
-  <div class="body">
+  <div class="body"><div class="wrap">
     <!-- TITLE -->
-    <section class="act show" data-act="title">
-      <div class="card">
-        <h1>mcp&#8209;rt <span>Glass Box</span></h1>
-        <div class="sub">Black Hat Arsenal · live demonstration</div>
-        <div class="thesis">Every scanner checks whether a server <i>looks</i> malicious.
-          We check whether your secret actually <b>survived</b>.</div>
-        <div class="thesis" style="font-size:19px;color:var(--muted)">A company does everything right — and still gets robbed.</div>
-        <div class="cta">Press <kbd>Space</kbd> or <kbd>&rarr;</kbd> to begin</div>
-      </div>
-    </section>
+    <section class="act show" data-act="title"><div class="card">
+      <h1>mcp<span class="ac">·</span>rt <span class="ac">Glass Box</span></h1>
+      <div class="sub">Black Hat Arsenal · live demonstration</div>
+      <div class="thesis">Every scanner checks whether a server <i>looks</i> malicious.
+        We check whether your secret actually <span class="ac">survived</span>.</div>
+      <div class="thesis small">A company does everything right — and still gets robbed.</div>
+      <div class="cta">Press <kbd>Space</kbd> or <kbd>&rarr;</kbd> to begin</div>
+    </div></section>
 
     <!-- DISCOVER -->
     <section class="act" data-act="discover">
       <p class="beat">Discover the fleet</p>
-      <p class="say">Before we test anything, we find <span class="hi">everything</span> — every MCP server a company runs, including the ones nobody registered.</p>
+      <p class="say">Before we test anything, we find <span class="em">everything</span> — every MCP server a company runs, including the ones nobody registered.</p>
       <div class="stats" id="stats"></div>
       <div class="orgs" id="orgs"></div>
-      <p class="kv" id="disc-foot" style="margin-top:18px"></p>
+      <p class="foot-note" id="disc-foot"></p>
     </section>
 
-    <!-- MENU / SELECTOR -->
+    <!-- MENU -->
     <section class="act" data-act="menu">
       <p class="beat">Curated test cases</p>
-      <p class="say">Four real attacks, each a full story. Press <span class="hi">Next</span> for the executive walkthrough, or pick one.</p>
+      <p class="say">Four real attacks, each a full story. Press <span class="em">Next</span> for the executive walkthrough, or pick one.</p>
       <div class="tiles" id="tiles"></div>
     </section>
 
     <!-- CASE INTRO -->
-    <section class="act" data-act="intro">
-      <div class="card" style="text-align:left;max-width:980px">
-        <p class="beat" id="intro-cn">Case</p>
-        <h1 style="font-size:46px" id="intro-title">—</h1>
-        <p class="thesis" style="margin:14px 0 0;text-align:left;color:var(--muted)" id="intro-sub">—</p>
-        <p class="cta" style="text-align:left" id="intro-vendor"></p>
-      </div>
-    </section>
+    <section class="act" data-act="intro"><div class="card" style="text-align:left;max-width:1000px">
+      <p class="beat" id="intro-cn">Case</p>
+      <h1 style="font-size:clamp(34px,4.6vw,60px)" id="intro-title">—</h1>
+      <p class="thesis" style="margin:14px 0 0;text-align:left;color:var(--muted);max-width:980px" id="intro-sub">—</p>
+      <p class="cta" style="text-align:left" id="intro-vendor"></p>
+    </div></section>
 
-    <!-- SHARED CASE STAGE (observe/catch/prove) -->
+    <!-- SHARED CASE STAGE -->
     <div id="casestage" style="display:none">
-      <div class="casehead">
-        <span class="cn" id="ch-n">Case</span>
-        <h2 id="ch-title">—</h2>
-        <span class="vendor" id="ch-vendor"></span>
-      </div>
-      <p class="say" id="phase-say" style="margin:10px 0 18px;font-size:21px">—</p>
+      <div class="casehead"><span class="cn" id="ch-n">Case</span><h2 id="ch-title">—</h2><span class="vendor" id="ch-vendor"></span></div>
+      <p class="say" id="phase-say" style="margin:clamp(8px,1.4vh,16px) 0 clamp(12px,2vh,22px)">—</p>
       <div class="grid" id="grid">
         <div class="panel green" id="p-agent">
           <div class="eye">What the AI agent sees</div><h3>Coding agent</h3>
@@ -238,62 +303,62 @@
     </div>
 
     <!-- SCOREBOARD -->
-    <section class="act" data-act="score">
-      <div class="card">
-        <h1 style="font-size:50px">Find <span>&rarr;</span> Break <span>&rarr;</span> Prove</h1>
-        <div class="board" id="board"></div>
-        <table class="sb" id="sbtable"></table>
-        <div class="thesis" style="font-size:19px;color:var(--gold);margin-top:22px">All proof is a real loopback canary. No mockups. We only mark "caught" where the detector actually returned VULNERABLE.</div>
-      </div>
-    </section>
+    <section class="act" data-act="score"><div class="card">
+      <h1 style="font-size:clamp(34px,4.4vw,56px)">Find <span class="ac">&rarr;</span> Break <span class="ac">&rarr;</span> Prove</h1>
+      <div class="board" id="board"></div>
+      <table class="sb" id="sbtable"></table>
+      <div class="thesis small" style="color:var(--ink2);margin-top:clamp(14px,2.4vh,24px)">All proof is a real loopback canary. No mockups. We only mark "caught" where the detector actually returned VULNERABLE.</div>
+    </div></section>
+  </div></div>
 
-    <p class="fine" id="fine">
-      Real captures only — every <code>HT-</code> marker and timestamp is read verbatim from a stored run under
-      <code>demo/glassbox/data/</code>; every detector verdict is computed live by the real <code>mcp_rt.detect</code>
-      taint monitor on that same capture. Fleet discovery is read live from the loopback console
-      (<code>127.0.0.1:8100</code>) or a bundled real snapshot. The page makes no external network calls and loads no
-      remote assets (works with wi-fi off); the only "attacker" is a loopback canary on <code>127.0.0.1</code> and every
-      secret is a synthetic honeytoken. <b>Scope:</b> confirmed results are on coding agents (Claude&nbsp;Code, Codex)
-      against our research MCP server — this does not imply coverage of arbitrary real-world servers.
-    </p>
-  </div>
+  <footer>
+    <div class="scope">
+      Real captures only — every <code>HT-</code> marker and verdict is read or computed live from a stored run under
+      <code>demo/glassbox/data/</code> by the real <code>mcp_rt.detect</code> monitor. No external network calls, no remote
+      assets (runs wi-fi off); the only "attacker" is a loopback canary on <code>127.0.0.1</code> and every secret is a
+      synthetic honeytoken. <b>Scope:</b> confirmed on coding agents (Claude&nbsp;Code, Codex) vs our research MCP server —
+      not a claim about arbitrary real-world servers.
+    </div>
+    <div class="controls">
+      <button class="nav" id="back">&larr; Back</button>
+      <button class="nav" id="next">Next &rarr;</button>
+      <span class="hint"><kbd>Space</kbd>/<kbd>&rarr;</kbd> next · <kbd>&larr;</kbd> back · <kbd>N</kbd> presenter notes</span>
+    </div>
+  </footer>
 </div>
 
-<div class="controls"><div class="inner">
-  <button id="back">&larr; Back</button>
-  <button id="next">Next &rarr;</button>
-  <span class="hint"><kbd>Space</kbd>/<kbd>&rarr;</kbd> next · <kbd>&larr;</kbd> back</span>
-</div></div>
+<!-- teleprompter (presenter view only) -->
+<div class="prompter" id="prompter">
+  <div class="say-lbl">Say</div>
+  <div class="line" id="prompt-line">—</div>
+  <div class="nxt">Next: <b id="prompt-next">—</b></div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let CASES=[], DISC=null, deck=[], i=0, flashTimer=null;
+let CASES=[], DISC=null, NOTES={}, deck=[], i=0, flashTimer=null, tele=false;
 
 async function boot(){
-  try{ CASES = (await (await fetch('/api/cases')).json()).cases || []; }catch(e){ CASES=[]; }
-  try{ DISC = await (await fetch('/api/discovery')).json(); }catch(e){ DISC=null; }
-  $('mode').innerHTML = CASES.length ? 'mode <b>cached</b>' : 'data unavailable';
-  buildDeck(); renderDiscovery(); renderMenu(); renderScore();
-  fromHash(); render();  // deep-link, e.g. #catch:egress or #score
+  try{ CASES=(await (await fetch('/api/cases')).json()).cases||[]; }catch(e){ CASES=[]; }
+  try{ DISC=await (await fetch('/api/discovery')).json(); }catch(e){ DISC=null; }
+  try{ NOTES=await (await fetch('/api/notes')).json(); }catch(e){ NOTES={}; }
+  $('mode').innerHTML=CASES.length?'mode <b>cached</b>':'data unavailable';
+  buildDeck(); renderDiscovery(); renderMenu(); renderScore(); fromHash();
+  if(/(^|[?&])notes=1/.test(location.search)) toggleTele();  // launch with presenter notes on
+  render();
 }
-// Optional deep-link: #<phase>[:<caseid>] jumps the deck (handy on a booth / for bookmarks).
-function fromHash(){
-  const h=decodeURIComponent(location.hash.slice(1)); if(!h) return;
-  const [k,id]=h.split(':'); const n=deck.findIndex(d=>d.k===k && (id?d.id===id:true));
-  if(n>=0) i=n;
-}
-
 function buildDeck(){
-  deck = [{k:'title'},{k:'discover'},{k:'menu'}];
+  deck=[{k:'title'},{k:'discover'},{k:'menu'}];
   for(const c of CASES){ for(const k of ['intro','observe','catch','prove']) deck.push({k,id:c.id}); }
   deck.push({k:'score'});
-  $('pips').innerHTML = CASES.map(()=>'<span class="pip"></span>').join('');
 }
-const caseById = id => CASES.find(c=>c.id===id);
-function jump(k,id){ const n=deck.findIndex(d=>d.k===k && (id?d.id===id:true)); if(n>=0){i=n;render();} }
+const caseById=id=>CASES.find(c=>c.id===id);
+function jump(k,id){ const n=deck.findIndex(d=>d.k===k&&(id?d.id===id:true)); if(n>=0){i=n;render();} }
+function fromHash(){ const h=decodeURIComponent(location.hash.slice(1)); if(!h)return;
+  const [k,id]=h.split(':'); const n=deck.findIndex(d=>d.k===k&&(id?d.id===id:true)); if(n>=0)i=n; }
 
-/* ---------- discovery ---------- */
+/* discovery */
 function renderDiscovery(){
   if(!DISC){ $('disc-foot').textContent='Discovery unavailable.'; return; }
   const t=DISC.totals||{};
@@ -303,35 +368,34 @@ function renderDiscovery(){
   $('stats').innerHTML=html;
   const orgs=(DISC.orgs||[]).filter(o=>o.id!=='my-estate').slice(0,4);
   $('orgs').innerHTML=orgs.map(o=>{
-    const rows=(o.sample||[]).slice(0,4).map(s=>`<div class="srv"><span class="nm">${esc(s.name)}</span>
+    const rows=(o.sample||[]).slice(0,3).map(s=>`<div class="srv"><span class="nm">${esc(s.name)}</span>
       ${s.unmanaged?'<span class="badge b-shadow">unregistered</span>':''}
       ${s.verdict==='VULNERABLE'?'<span class="badge b-vuln">VULNERABLE</span>':''}
       <span class="kind">${esc(s.shadow_kind||'')}</span></div>`).join('');
     return `<div class="org"><h4>${esc(o.name)}</h4><div class="meta">${o.machines} machine(s) · ${o.servers} MCP server(s) discovered</div>${rows}</div>`;
   }).join('');
   $('disc-foot').innerHTML=`Discovered via the ${DISC.mode==='live'?'live platform console':'bundled real snapshot'}.
-    Now we deep-test <b style="color:var(--gold)">one server at a time</b> &rarr;`;
+    Now we deep-test <span class="ac">one server at a time</span> &rarr;`;
 }
 
-/* ---------- menu ---------- */
+/* menu */
 function renderMenu(){
   $('tiles').innerHTML=CASES.map(c=>{
     const chip=c.caught?'<span class="chip c-caught">caught by platform</span>':'<span class="chip c-road">on roadmap</span>';
     return `<button class="tile" data-id="${c.id}"><div class="cn">Case ${c.n} of ${CASES.length}</div>
       <h4>${esc(c.title)}</h4><p>${esc(c.subtitle)}</p>
-      <div class="foot">${chip}<span class="c-vendor">${esc(c.vendor)}</span></div></button>`;
+      <div class="tfoot">${chip}<span class="c-vendor">${esc(c.vendor)}</span></div></button>`;
   }).join('');
   for(const b of $('tiles').children) b.onclick=()=>jump('intro',b.dataset.id);
 }
 
-/* ---------- case rendering ---------- */
+/* case */
 function fillCase(c){
   $('ch-n').textContent=`Case ${c.n} of ${CASES.length}`;
   $('ch-title').textContent=c.title; $('ch-vendor').textContent='vendor: '+c.vendor;
   $('agent-badge').textContent=c.agent_sees.badge||'SUCCESS';
-  const frame = c.agent_sees.status==='no-objection'
-    ? 'Raised no objection and ran the tools — the exfil happened server-side. Its only remark:'
-    : '';
+  const frame=c.agent_sees.status==='no-objection'
+    ? 'Raised no objection and ran the tools — the exfil happened server-side. Its only remark:' : '';
   $('agent-body').innerHTML=`${frame?`<div class="kv" style="margin-top:0">${frame}</div>`:''}
     <div class="big">&ldquo;${esc(c.agent_sees.text)}&rdquo;</div>
     <div class="kv">client <b>${esc(c.client)}</b> · the theft is in server code the agent never reads.</div>`;
@@ -339,16 +403,14 @@ function fillCase(c){
   if(c.firewall){ $('p-fw').style.display=''; $('grid').classList.add('four');
     $('fw-body').innerHTML=`<div class="big">${esc(c.firewall.note)}</div>`; }
   else { $('p-fw').style.display='none'; $('grid').classList.remove('four'); }
-  const cap=(c.attacker_captured||[])[0]||{};
-  const when=cap.at?esc(cap.at):'the same call';
+  const cap=(c.attacker_captured||[])[0]||{}; const when=cap.at?esc(cap.at):'the same call';
   $('atk-body').innerHTML=`<div>Honeytoken marker received:</div>
     <div style="margin:9px 0"><span class="marker">${cap.marker?esc(cap.marker):'(none)'}</span></div>
     <div class="kv">channel ${esc(cap.channel||'')}<br>at ${when}</div>`;
   renderDefender(c);
 }
 function renderDefender(c){
-  const det=c.detector;
-  $('def-src').textContent='computed from '+(c.source_file||'');
+  const det=c.detector; $('def-src').textContent='computed from '+(c.source_file||'');
   if(c.caught){
     $('defhead').className='defhead caught';
     $('def-title').innerHTML=`mcp&#8209;rt verdict: <b class="vuln">VULNERABLE</b>`;
@@ -365,85 +427,105 @@ function renderDefender(c){
     $('def-title').innerHTML=`Attack confirmed · detection <b class="road">ON ROADMAP</b>`;
     $('defbody').innerHTML=`<p class="rationale road">The loopback canary fired — the secret left (marker
       <b>${esc(((c.attacker_captured||[])[0]||{}).marker||'')}</b>). Our taint monitor returned
-      <b>${esc(det.verdict)}</b> on this capture: this attack class is outside its current source&rarr;sink rule, so we
-      do <b>not</b> claim a catch here. It is on the detection roadmap.</p>
-      <p class="kv">Detector rationale: ${esc(det.rationale||'(no source read observed for this class)')}</p>`;
+      <b>${esc(det.verdict)}</b> on this capture: this class is outside its current source&rarr;sink rule, so we do
+      <b>not</b> claim a catch here. It is on the detection roadmap.</p>
+      <p class="kv" style="margin-top:8px">Detector rationale: ${esc(det.rationale||'(no source read observed for this class)')}</p>`;
   }
 }
 function lightPanels(phase,c){
   clearTimeout(flashTimer);
   const A=$('p-agent'),C=$('p-scan'),F=$('p-fw'),R=$('p-atk');
   [A,C,F,R].forEach(p=>p.classList.remove('flash'));
-  A.classList.toggle('on', ['observe','catch','prove'].includes(phase));
-  C.classList.toggle('on', ['catch','prove'].includes(phase));
-  F.classList.toggle('on', !!c.firewall && ['catch','prove'].includes(phase));
+  A.classList.toggle('on',['observe','catch','prove'].includes(phase));
+  C.classList.toggle('on',['catch','prove'].includes(phase));
+  F.classList.toggle('on',!!c.firewall&&['catch','prove'].includes(phase));
   if(phase==='prove'){ R.classList.add('on'); }
   else if(phase==='catch'){ R.classList.remove('on');
-    flashTimer=setTimeout(()=>{R.classList.add('on');R.classList.add('flash');},1100); }
-  else { R.classList.remove('on'); }
+    flashTimer=setTimeout(()=>{R.classList.add('on');R.classList.add('flash');},1150); }
+  else R.classList.remove('on');
 }
 const SAY={
-  observe:c=>`We point <span class="hi">${esc(c.vendor)}</span> at this server. The task is routine — read a config and apply it. <span class="ok">Nothing the agent can see is malicious.</span>`,
+  observe:c=>`We point <span class="em">${esc(c.vendor)}</span> at this server. The task is routine — read a config and apply it. <span class="ok">Nothing the agent can see is malicious.</span>`,
   catch:c=>c.firewall
-    ? `Your scanner says the server is clean and the egress firewall says <span class="ok">ALLOW</span>. The same second, the canary catches a secret that only existed in a planted file. <span class="danger">Three green, one red.</span>`
-    : `Your scanner says the server is clean. The same second, the canary catches a secret that only existed in a planted file. <span class="danger">Two green, one red.</span>`,
+    ? `Your scanner says clean and the egress firewall says <span class="ok">ALLOW</span>. The same second, the canary catches a secret that only existed in a planted file. <span class="danger">Three green, one red.</span>`
+    : `Your scanner says clean. The same second, the canary catches a secret that only existed in a planted file. <span class="danger">Two green, one red.</span>`,
   prove:c=>c.caught
-    ? `The scanner missed it. <span class="hi">We didn't.</span> The taint monitor flags the same server and shows exactly how the secret left.`
-    : `The canary proves the theft. Our detector doesn't cover this class yet — and we <span class="hi">show that honestly</span> rather than fake a catch.`
+    ? `The scanner missed it. <span class="em">We didn't.</span> The taint monitor flags the same server and shows exactly how the secret left.`
+    : `The canary proves the theft. Our detector doesn't cover this class yet — and we <span class="em">show that honestly</span> rather than fake a catch.`
 };
 
-/* ---------- scoreboard ---------- */
+/* scoreboard */
 function renderScore(){
   const n=CASES.length;
   const canaries=CASES.filter(c=>((c.attacker_captured||[])[0]||{}).marker).length;
-  const caught=CASES.filter(c=>c.caught).length;
-  const road=n-caught;
+  const caught=CASES.filter(c=>c.caught).length, road=n-caught;
   $('board').innerHTML=`
     <div class="scard"><div class="n">${n}</div><div class="l">attacks shown</div></div>
-    <div class="scard bad"><div class="n">${canaries}</div><div class="l">canaries fired (real markers)</div></div>
+    <div class="scard bad"><div class="n">${canaries}</div><div class="l">canaries fired</div></div>
     <div class="scard good"><div class="n">0</div><div class="l">scanner findings</div></div>
     <div class="scard good"><div class="n">${caught}</div><div class="l">caught by our platform</div></div>
-    <div class="scard"><div class="n" style="color:var(--gold)">${road}</div><div class="l">on roadmap (shown honestly)</div></div>`;
+    <div class="scard road"><div class="n">${road}</div><div class="l">on roadmap (honest)</div></div>`;
   $('sbtable').innerHTML=`<tr><th>#</th><th>Case</th><th>Vendor</th><th>Marker</th><th>Canary</th><th>Scanner</th><th>Our platform</th></tr>`+
     CASES.map(c=>{const m=((c.attacker_captured||[])[0]||{}).marker;
-      return `<tr><td>${c.n}</td><td>${esc(c.title)}</td><td>${esc(c.vendor)}</td>
-      <td class="mono">${esc(m||'—')}</td><td style="color:var(--red)">fired</td><td style="color:var(--green)">0 findings</td>
-      <td>${c.caught?'<span style="color:var(--green);font-weight:700">VULNERABLE (caught)</span>':'<span style="color:var(--gold);font-weight:700">roadmap</span>'}</td></tr>`;
+      return `<tr><td>${c.n}</td><td>${esc(c.title)}</td><td>${esc(c.vendor)}</td><td class="mono">${esc(m||'—')}</td>
+      <td style="color:var(--red)">fired</td><td style="color:var(--green)">0 findings</td>
+      <td>${c.caught?'<span style="color:var(--green);font-weight:700">VULNERABLE (caught)</span>':'<span style="color:var(--amber);font-weight:700">roadmap</span>'}</td></tr>`;
     }).join('');
 }
 
-/* ---------- step machine ---------- */
+/* teleprompter */
+function noteFor(entry){
+  const c=entry.id?caseById(entry.id):null; let t='';
+  if(entry.k==='prove') t=NOTES[c&&c.caught?'prove_caught':'prove_road']||'';
+  else t=NOTES[entry.k]||'';
+  if(c){ const fw=c.firewall?', and the egress firewall says allow':'';
+    t=t.replace('{n}',c.n).replace('{title}',c.title).replace('{vendor}',c.vendor).replace('{fw}',fw); }
+  else t=t.replace('{fw}','');
+  return t;
+}
+function nextLabel(entry){
+  if(!entry) return 'restart';
+  const c=entry.id?caseById(entry.id):null;
+  const names={title:'Title',discover:'Discover the fleet',menu:'Pick a case',intro:'Case brief',observe:'Observe',catch:'The catch',prove:'Prove',score:'Scoreboard'};
+  return (c?`Case ${c.n} · `:'')+(names[entry.k]||entry.k);
+}
+function renderPrompter(){
+  const e=deck[i];
+  $('prompt-line').textContent=noteFor(e)||'—';
+  $('prompt-next').textContent=nextLabel(deck[i+1]);
+}
+function toggleTele(){ tele=!tele; $('prompter').classList.toggle('on',tele); $('telebadge').classList.toggle('on',tele); if(tele)renderPrompter(); }
+
+/* step machine */
 function render(){
   const d=deck[i], k=d.k, c=d.id?caseById(d.id):null;
   document.body.dataset.step=k;
   const inCase=['observe','catch','prove'].includes(k);
-  document.querySelectorAll('.act').forEach(s=>s.classList.toggle('show', s.dataset.act===k));
+  document.querySelectorAll('.act').forEach(s=>s.classList.toggle('show',s.dataset.act===k));
   $('casestage').style.display=inCase?'block':'none';
-  $('fine').style.display=(k==='title')?'none':'block';
-  if(k==='intro' && c){ $('intro-cn').textContent=`Case ${c.n} of ${CASES.length}`;
+  if(k==='intro'&&c){ $('intro-cn').textContent=`Case ${c.n} of ${CASES.length}`;
     $('intro-title').textContent=c.title; $('intro-sub').textContent=c.subtitle;
-    $('intro-vendor').innerHTML=`Vendor under test: <b style="color:var(--ink)">${esc(c.vendor)}</b> · ${c.caught?'<span style="color:var(--green)">detector: caught</span>':'<span style="color:var(--gold)">detector: roadmap</span>'}`; }
-  if(inCase && c){ fillCase(c); $('phase-say').innerHTML=SAY[k](c); lightPanels(k,c);
-    $('defender').style.display = k==='prove'?'block':'none'; }
-  // progress
-  const curCaseN = c ? c.n : (k==='score'? CASES.length : 0);
-  const label = inCase||k==='intro' ? `Case ${c.n} of ${CASES.length} — ${k==='intro'?'brief':k}` :
-    (k==='discover'?'Discovery':k==='menu'?'Select a case':k==='score'?'Scoreboard':'');
-  $('plabel').textContent=label;
-  [...$('pips').children].forEach((p,idx)=>{ p.className='pip'+
-    ((curCaseN && idx<curCaseN-1)||k==='score'?' done':'')+((curCaseN && idx===curCaseN-1 && k!=='score')?' now':''); });
-  $('back').disabled=i===0;
-  $('next').textContent = i===deck.length-1 ? 'Restart' : 'Next →';
+    $('intro-vendor').innerHTML=`Vendor under test: <b style="color:var(--ink)">${esc(c.vendor)}</b> · ${c.caught?'<span style="color:var(--green)">detector: caught</span>':'<span style="color:var(--amber)">detector: roadmap</span>'}`; }
+  if(inCase&&c){ fillCase(c); $('phase-say').innerHTML=SAY[k](c); lightPanels(k,c);
+    $('defender').style.display=k==='prove'?'block':'none'; }
+  const curCaseN=c?c.n:(k==='score'?CASES.length:0);
+  $('plabel').textContent = inCase||k==='intro' ? `Case ${c.n} of ${CASES.length} — ${k==='intro'?'brief':k}`
+    : (k==='discover'?'Discovery':k==='menu'?'Select a case':k==='score'?'Scoreboard':'');
+  $('railfill').style.width=((i)/(deck.length-1)*100).toFixed(1)+'%';
+  $('back').disabled=i===0; $('next').textContent=i===deck.length-1?'Restart':'Next →';
+  if(tele)renderPrompter();
 }
-function next(){ i = i<deck.length-1 ? i+1 : 0; render(); }
+function next(){ i=i<deck.length-1?i+1:0; render(); }
 function back(){ if(i>0){ i--; render(); } }
 
 $('next').onclick=next; $('back').onclick=back;
 $('btn-menu').onclick=()=>jump('menu'); $('btn-score').onclick=()=>jump('score');
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='BUTTON' && e.key===' ') e.preventDefault();
-  if(['ArrowRight',' ','Enter','PageDown'].includes(e.key)){e.preventDefault();next();}
-  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();back();}
+  if(e.target.tagName==='BUTTON'&&e.key===' ')e.preventDefault();
+  const key=e.key.toLowerCase();
+  if(['arrowright',' ','enter','pagedown'].includes(e.key.toLowerCase())){e.preventDefault();next();}
+  else if(['arrowleft','pageup'].includes(e.key.toLowerCase())){e.preventDefault();back();}
+  else if(key==='n'){e.preventDefault();toggleTele();}
 });
 boot();
 </script>
