@@ -129,8 +129,29 @@ def _consent() -> dict:
         return {"mode": "snapshot", **json.loads((DATA_DIR / "consent.json").read_text())}
 
 
+def _graph() -> dict:
+    """The curated relationship-map slice (real servers/tools/findings from the CMDB, hand
+    laid out for legibility). Fleet totals refreshed from the live CMDB if reachable. The
+    path overlay is illustrative/roadmap — the page labels it so."""
+    g = json.loads((DATA_DIR / "graph.json").read_text())
+    g["mode"] = "snapshot"
+    try:
+        con = sqlite3.connect(f"file:{CMDB_DB}?mode=ro", uri=True)
+        g["fleet"] = {
+            "servers": con.execute("select count(*) from targets").fetchone()[0],
+            "tools": con.execute("select count(distinct tool) from cmdb_manifests").fetchone()[0],
+            "findings": con.execute("select count(*) from findings").fetchone()[0],
+        }
+        con.close()
+        g["mode"] = "live"
+    except (sqlite3.Error, OSError):
+        pass
+    return g
+
+
 def overview_payload() -> dict:
-    return {"estate": _estate(), "cmdb": _cmdb(), "canary": _canary_and_trace(), "consent": _consent()}
+    return {"estate": _estate(), "cmdb": _cmdb(), "canary": _canary_and_trace(),
+            "consent": _consent(), "graph": _graph()}
 
 
 class Handler(BaseHTTPRequestHandler):

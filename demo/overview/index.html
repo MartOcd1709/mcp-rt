@@ -166,20 +166,59 @@
   .cmdb-stat .n{font-size:clamp(28px,3.6vw,46px);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;}
   .cmdb-stat .l{color:var(--muted);font-size:clamp(11px,1vw,13px);margin-top:7px;text-transform:uppercase;letter-spacing:.05em;}
 
-  /* correlation scene (ROADMAP) */
-  .roadmap-badge{position:absolute;top:0;right:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  /* correlate scene — relationship map + path reveal (ROADMAP) */
+  .roadmap-badge{position:absolute;top:0;right:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;z-index:3;
     color:var(--amber);background:rgba(245,192,107,.1);border:1px solid rgba(245,192,107,.4);border-radius:999px;padding:7px 16px;}
-  .graph{position:relative;width:100%;max-width:1040px;height:clamp(250px,38vh,380px);margin:14px auto 0;}
-  .gnode{position:absolute;transform:translate(-50%,-50%);width:clamp(118px,15vw,168px);padding:12px 14px;border-radius:14px;
-    background:rgba(16,22,40,.86);border:1px solid var(--line2);text-align:center;backdrop-filter:blur(4px);}
-  .gnode .gt{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
-  .gnode .gn{font-weight:700;font-size:clamp(12px,1.15vw,15px);margin-top:3px;}
-  .gnode.hot{border-color:var(--red);box-shadow:0 0 26px rgba(255,93,115,.3);}
-  svg.edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
-  .edge{stroke:var(--line2);stroke-width:2.5;fill:none;stroke-dasharray:7 7;}
-  .edge.lit{stroke:var(--red);stroke-dasharray:none;filter:drop-shadow(0 0 6px rgba(255,93,115,.6));
-    transition:stroke .5s;}
-  .cut{opacity:0;} .cut.show{opacity:1;transition:opacity .5s;}
+  .mapwrap{position:relative;width:100%;max-width:1120px;margin:clamp(10px,2vh,18px) auto 0;}
+  .graph-svg{width:100%;height:clamp(260px,42vh,420px);display:block;background:
+    radial-gradient(60% 70% at 50% 45%,rgba(138,162,255,.06),transparent 70%);border:1px solid var(--line);border-radius:16px;}
+  /* edges (real relationships) */
+  .edge{stroke:var(--line2);stroke-width:1.6;fill:none;stroke-dasharray:5 6;stroke-dashoffset:260;}
+  .graph-svg.play .edge{animation:edraw 1s ease .3s forwards;}
+  @keyframes edraw{to{stroke-dashoffset:0;}}
+  .ek-finding{stroke:rgba(245,192,107,.45);} .ek-data{stroke:rgba(52,211,153,.4);}
+  /* nodes */
+  .gn{opacity:0;} .graph-svg.play .gn{animation:gfade .5s both;animation-delay:var(--d);}
+  @keyframes gfade{from{opacity:0}to{opacity:1}}
+  .gn circle{stroke-width:2;}
+  .nt-server circle{fill:#20264a;stroke:var(--accent);filter:drop-shadow(0 0 7px rgba(138,162,255,.5));}
+  .nt-tool circle{fill:#16233f;stroke:#5f78b8;}
+  .nt-finding circle{fill:#2a1c06;stroke:var(--amber);}
+  .nt-data circle{fill:#06271c;stroke:var(--green);}
+  .nt-destination circle{fill:#2e0a12;stroke:var(--red);}
+  .gn .nl{fill:var(--ink);font-size:13px;font-weight:600;font-family:system-ui,sans-serif;}
+  .gn .ns{fill:var(--muted);font-size:11px;font-family:system-ui,sans-serif;}
+  .gn.entry .nl{fill:var(--accent);}
+  .gn.onpath circle{opacity:0;}
+  .graph-svg.pathon .gn.onpath circle{opacity:1;animation:hotring 1.4s ease infinite;}
+  @keyframes hotring{0%,100%{filter:drop-shadow(0 0 4px rgba(255,93,115,.5))}50%{filter:drop-shadow(0 0 12px rgba(255,93,115,.9))}}
+  .graph-svg.pathon .gn.onpath circle{stroke:var(--red);}
+  /* path overlay (illustrative / roadmap) */
+  .pathseg{stroke:var(--red);stroke-width:3;fill:none;stroke-dasharray:300;stroke-dashoffset:300;opacity:.95;
+    filter:drop-shadow(0 0 5px rgba(255,93,115,.7));}
+  .graph-svg.pathon .pathseg{animation:pdraw .7s ease both;animation-delay:var(--pd);}
+  @keyframes pdraw{to{stroke-dashoffset:0;}}
+  .verb{fill:#ffd6dd;font-size:12px;font-weight:700;font-family:system-ui,sans-serif;opacity:0;}
+  .graph-svg.pathon .verb{animation:gfade .4s both;animation-delay:calc(var(--pd) + .35s);}
+  .cutmark{stroke:var(--amber);stroke-width:3.5;opacity:0;stroke-linecap:round;}
+  .cutlabel{fill:var(--amber);font-size:12px;font-weight:800;font-family:system-ui,sans-serif;opacity:0;}
+  .graph-svg.pathon .cutmark,.graph-svg.pathon .cutlabel{animation:gfade .5s both 2.1s;}
+  /* stats + legend panel */
+  .mappanel{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:9px;pointer-events:none;}
+  .mapstats{font-size:12px;color:var(--ink2);line-height:1.6;}
+  .mapstats b{color:var(--ink);font-weight:800;} .mapstats .cp{color:var(--amber);}
+  .maplegend{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);}
+  .maplegend span{display:flex;align-items:center;gap:6px;} .lg{width:9px;height:9px;border-radius:50%;border:2px solid;}
+  .lg.nt-server{border-color:var(--accent);background:#20264a;} .lg.nt-tool{border-color:#5f78b8;background:#16233f;}
+  .lg.nt-finding{border-color:var(--amber);background:#2a1c06;} .lg.nt-data{border-color:var(--green);background:#06271c;}
+  .lg.nt-destination{border-color:var(--red);background:#2e0a12;}
+  .pathcallout{position:absolute;right:14px;bottom:14px;max-width:300px;font-size:12.5px;line-height:1.5;color:var(--ink2);
+    background:rgba(10,14,28,.9);border:1px solid rgba(255,93,115,.35);border-radius:12px;padding:11px 14px;opacity:0;transition:opacity .5s;}
+  .pathcallout b{color:var(--ink);} .graph-svg.pathon ~ .pathcallout,.mapwrap.pathdone .pathcallout{opacity:1;}
+  body.still .graph-svg .edge{stroke-dashoffset:0!important;animation:none!important;}
+  body.still .graph-svg .gn,body.still .graph-svg .verb,body.still .graph-svg .cutmark,body.still .graph-svg .cutlabel{opacity:1!important;animation:none!important;}
+  body.still .graph-svg .pathseg{stroke-dashoffset:0!important;animation:none!important;}
+  body.still .pathcallout{opacity:1!important;}
 
   /* consent-gap scene (MCP-00): declared vs observed */
   .twocol{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,1.6vw,22px);margin:clamp(14px,2.4vh,24px) auto 0;max-width:1060px;}
@@ -409,27 +448,27 @@
       </div>
     </section>
 
-    <!-- 5 CORRELATION (ROADMAP) -->
+    <!-- 5 CORRELATE — relationship map + path reveal (ROADMAP) -->
     <section class="scene" data-scene="correlate" data-center>
-      <div class="wrap" style="position:relative">
+      <div class="wrap" style="position:relative;max-width:1180px">
         <span class="roadmap-badge">Roadmap — our direction, not yet shipped at scale</span>
-        <p class="eyebrow">04 · Correlate · the vision</p>
-        <h1 class="title reveal r1" style="font-size:var(--h2)">One server is safe. A <span class="grad">path</span> is not.</h1>
-        <div class="graph reveal r2" id="graph">
-          <svg class="edges" viewBox="0 0 1040 380" preserveAspectRatio="none">
-            <path class="edge" data-e="0" d="M 130 110 L 420 70"/>
-            <path class="edge" data-e="1" d="M 420 70 L 520 200"/>
-            <path class="edge" data-e="2" d="M 130 280 L 520 200"/>
-            <path class="edge" data-e="3" d="M 520 200 L 820 200"/>
-            <path class="cut" id="cut" d="M 650 160 L 690 240" stroke="var(--amber)" stroke-width="3"/>
-          </svg>
-          <div class="gnode" style="left:12.5%;top:29%"><div class="gt">reads untrusted input</div><div class="gn">web-fetch server</div></div>
-          <div class="gnode" style="left:40%;top:18%"><div class="gt">agent</div><div class="gn">coding agent</div></div>
-          <div class="gnode" style="left:12.5%;top:74%"><div class="gt">reads private data</div><div class="gn">db server</div></div>
-          <div class="gnode" style="left:50%;top:53%" id="gexfil"><div class="gt">can send out</div><div class="gn">egress server</div></div>
-          <div class="gnode" style="left:79%;top:53%"><div class="gt">destination</div><div class="gn">external host</div></div>
-          <div style="position:absolute;left:62%;top:36%;font-size:12px;color:var(--amber);font-weight:700" class="cut" id="cutlabel">cheapest cut</div>
+        <p class="eyebrow">04 · Correlate</p>
+        <h1 class="title reveal r1" style="font-size:var(--h2)">Ask for <span class="grad">paths</span>, not rows</h1>
+        <div class="mapwrap reveal r2">
+          <svg class="graph-svg" id="graphsvg" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="mappanel">
+            <div class="mapstats" id="mapstats"></div>
+            <div class="maplegend">
+              <span><i class="lg nt-server"></i>server</span><span><i class="lg nt-tool"></i>tool</span>
+              <span><i class="lg nt-finding"></i>finding</span><span><i class="lg nt-data"></i>data</span>
+              <span><i class="lg nt-destination"></i>destination</span>
+            </div>
+          </div>
+          <div class="pathcallout" id="pathcallout">
+            <b>Individually, each link is low-signal.</b> Together, they are one exploitable chain — untrusted input reaches private data and an exit. The single <span style="color:var(--amber)">cheapest cut</span> breaks the whole path.
+          </div>
         </div>
+        <p class="grounded reveal r3" id="map-src"></p>
         <div class="caption reveal r4" data-cap="correlate"></div>
       </div>
     </section>
@@ -538,7 +577,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 // Reading-pace timings (ms) so a silent viewer absorbs every caption — total ~212s (~3.5 min).
 const SCENES=[
   {id:'why',dur:20000},{id:'open',dur:16000},{id:'discover',dur:20000},{id:'canary',dur:24000},
-  {id:'cmdb',dur:20000},{id:'consentgap',dur:28000},{id:'prove',dur:20000},{id:'correlate',dur:24000},
+  {id:'cmdb',dur:20000},{id:'consentgap',dur:28000},{id:'prove',dur:20000},
+  {id:'correlate',dur:30000,beats:2},   // hero: beat 1 = the map, beat 2 = the path reveal
   {id:'positioning',dur:22000},{id:'close',dur:18000}
 ];
 const LIFECYCLE=['Discover','Assess','Prove','Observe','Correlate','Report'];
@@ -549,7 +589,7 @@ const CAPTIONS={
   canary:{why:'ground truth, not a guess',what:'a planted secret leaves; the canary catches it',how:'a unique honeytoken + a loopback canary'},
   cmdb:{why:'security needs memory',what:'every observation recorded, with history',how:'one source of truth — the CMDB'},
   consentgap:{why:'a server can do more than it declares',what:'the gap between declared and observed',how:'trace real behaviour, flag the undeclared'},
-  correlate:{why:'one server is safe; a path is not',what:'chains that form a lethal trifecta',how:'graph the CMDB, find the cheapest cut'},
+  correlate:{why:'one finding is low-signal; a path is not',what:'the estate graph + an exploitable chain',how:'ask for paths, not rows — then the cheapest cut'},
   prove:{why:'trust needs the whole trail',what:'VULNERABLE, with the capability trace',how:'source → sink → undeclared host'},
   positioning:{why:'finding a leak and preventing one are one job',what:'offensive proof + the defensive lifecycle',how:'pentest to prove, watch to defend'},
   close:{why:"measure what's shipped, name what's next",what:'proven today; correlation next',how:'discover · prove · keep the proof'}
@@ -561,7 +601,7 @@ const NOTES={
   canary:"This is ground truth, not a guess: we plant a unique honeytoken, a routine tool call ships it out, and our loopback canary catches the exact marker the same second.",
   cmdb:"Security needs memory — every server, finding, capability trace and manifest is recorded in the CMDB, with history: one source of truth.",
   consentgap:"Our flagship class is the consent gap. A server declares its tools and what they do — that's all a description scanner sees. But at runtime it can do more: touch files, configs, processes it never declared. mcp-rt traces what the server actually does at the OS level and flags the undeclared capability — here a real git server whose git_init reached beyond what it declared. No description scanner can see runtime behaviour; we catch the gap by watching, not reading.",
-  correlate:"This is our roadmap, not a shipped feature: on top of the CMDB we graph the fleet to find chains where untrusted input reaches private data and an exit — and the cheapest cut that breaks the path.",
+  correlate:"This is our roadmap, not a shipped feature. We build a relationship map of the whole estate — real servers, tools and findings from the CMDB — and then ask for paths, not rows. Watch one chain light up: untrusted input reaches private data and an exit. Individually each link is low-signal; together they're one exploitable path — and we highlight the single cheapest cut that breaks it.",
   prove:"Every verdict is inspectable: the glass box shows the capability trace — the file-read source, the egress sink, and the undeclared host the secret went to.",
   positioning:"Two sides, one platform. We pentest — actively probing servers and proving what leaks with the canary. And we defend — discovering the whole estate, detecting, watching, governing, and re-testing after a fix. We break it to prove it; we watch it to defend it.",
   close:"We measure what's shipped — discovery, the canary, the CMDB and the proof trail — and we're honest about what's next: correlation at scale. mcp-rt: discover, prove, keep the proof."
@@ -634,8 +674,44 @@ function countUp(el,to,ms){
 function clearSub(){ subTimers.forEach(clearTimeout); subTimers=[]; }
 function at(ms,fn){ if(STILL){ fn(); return; } subTimers.push(setTimeout(fn,ms)); }
 
+// Relationship map (real CMDB slice) — build the SVG, then reveal in two beats.
+function renderGraph(g){
+  const svg=$('graphsvg'); if(!svg||!g) return;
+  const byId=Object.fromEntries(g.nodes.map(n=>[n.id,n]));
+  const onPath=new Set(g.path);
+  let edges='';
+  g.edges.forEach((ed,k)=>{const a=byId[ed.from],b=byId[ed.to];
+    edges+=`<line class="edge ek-${ed.kind}" style="--d:${(0.3+k*0.05).toFixed(2)}s" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;});
+  let path='';
+  for(let k=0;k<g.path.length-1;k++){const a=byId[g.path[k]],b=byId[g.path[k+1]];const pd=(k*0.55).toFixed(2);
+    path+=`<line class="pathseg" style="--pd:${pd}s" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    const v=(g.path_verbs||[])[k]; if(v){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      path+=`<text class="verb" style="--pd:${pd}s" x="${mx}" y="${my-9}" text-anchor="middle">${esc(v)}</text>`;}}
+  const ca=byId[g.path[g.cut]],cb=byId[g.path[g.cut+1]];const cmx=(ca.x+cb.x)/2,cmy=(ca.y+cb.y)/2;
+  path+=`<line class="cutmark" x1="${cmx-13}" y1="${cmy-20}" x2="${cmx+13}" y2="${cmy+20}"/>`;
+  path+=`<text class="cutlabel" x="${cmx}" y="${cmy-30}" text-anchor="middle">cheapest cut</text>`;
+  let nodes='';
+  g.nodes.forEach((n,idx)=>{const r=n.type==='server'?15:(n.type==='destination'?13:(n.type==='data'?12:9));
+    const cls='gn nt-'+n.type+(n.entry?' entry':'')+(onPath.has(n.id)?' onpath':'');
+    nodes+=`<g class="${cls}" style="--d:${(0.3+idx*0.05).toFixed(2)}s" transform="translate(${n.x},${n.y})">
+      <circle r="${r}"></circle><text class="nl" y="${r+15}" text-anchor="middle">${esc(n.label)}</text>
+      ${n.sub?`<text class="ns" y="${r+29}" text-anchor="middle">${esc(n.sub)}</text>`:''}</g>`;});
+  svg.innerHTML=edges+path+nodes;
+  const rel=g.edges.length+(g.path.length-1);
+  $('mapstats').innerHTML=`<b>${g.nodes.length}</b> nodes · <b>${rel}</b> relationships · <span class="cp"><b>1</b> critical path</span>`;
+  const f=g.fleet||{};
+  $('map-src').innerHTML=`${esc(g.note||'')} — <b style="color:var(--ink)">${f.servers} servers · ${f.tools} tools · ${f.findings} findings</b> in the full graph ·
+    ${esc(g.source||'')} <span class="live-chip">${esc(g.mode||'')}</span>`;
+}
+function runGraphBeat(b){
+  const svg=$('graphsvg'); if(!svg) return;
+  if(b===0) svg.classList.add('play');
+  if(b>=1){ svg.classList.add('pathon'); const mw=svg.closest('.mapwrap'); if(mw)mw.classList.add('pathdone'); }
+}
+
 const INIT={
   why(sc){ const m=sc.querySelector('.motif'); if(m)m.classList.add('play'); },
+  correlate(sc){ renderGraph(DATA&&DATA.graph); runGraphBeat(0); if(STILL)runGraphBeat(1); },
   open(sc){ sc.querySelectorAll('.rstage').forEach((st,k)=>at(700+k*520,()=>{st.classList.add('lit');
     const cn=sc.querySelector(`.rconn[data-c="${k-1}"]`); if(cn)cn.classList.add('lit');})); },
   discover(sc){ at(400,()=>sc.querySelectorAll('[data-count]').forEach(el=>countUp(el,TARGETS[el.dataset.count],1300))); },
@@ -643,10 +719,6 @@ const INIT={
     at(5300,()=>$('canary').classList.add('caught')); },
   cmdb(sc){ $('store').classList.add('play');
     at(500,()=>sc.querySelectorAll('[data-count]').forEach((el,k)=>at(k*180,()=>countUp(el,TARGETS[el.dataset.count],1400)))); },
-  correlate(sc){ const edges=[...sc.querySelectorAll('.edge')];
-    [0,1,2,3].forEach((e,k)=>at(700+k*600,()=>{edges[e]&&edges[e].classList.add('lit');
-      if(e===3){sc.querySelector('#gexfil').classList.add('hot');}}));
-    at(3600,()=>{sc.querySelector('#cut').classList.add('show');sc.querySelector('#cutlabel').classList.add('show');}); },
   consentgap(sc){ const g=sc.querySelector('#cg-gaprow'); if(g)at(1600,()=>g.classList.add('lit')); },
   prove(sc){ sc.querySelectorAll('[data-f]').forEach((el,k)=>at(300+k*400,()=>el.classList.add('play'))); },
   close(sc){ sc.querySelectorAll('.rstage').forEach((st,k)=>at(300+k*260,()=>{st.classList.add('lit');
@@ -666,24 +738,33 @@ function resetScene(sc){
   const st=sc.querySelector('#store'); if(st)st.classList.remove('play');
   const mo=sc.querySelector('.motif'); if(mo)mo.classList.remove('play');
   const gr=sc.querySelector('#cg-gaprow'); if(gr)gr.classList.remove('lit');
+  const gs=sc.querySelector('#graphsvg'); if(gs)gs.classList.remove('play','pathon');
+  const mw=sc.querySelector('.mapwrap'); if(mw)mw.classList.remove('pathdone');
 }
 
+let curBeat=0;
+function doBeat(b){ curBeat=b; if(SCENES[i].id==='correlate'&&b===1) runGraphBeat(1); if(tele)renderPrompter(); }
+
 function enter(idx){
-  clearSub(); clearTimeout(timer);
+  clearSub(); clearTimeout(timer); curBeat=0;
   i=(idx+SCENES.length)%SCENES.length;
   document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
   const id=SCENES[i].id, sc=document.querySelector(`[data-scene="${id}"]`);
   resetScene(sc);
-  // retrigger reveal animations by forcing reflow
-  void sc.offsetWidth;
+  void sc.offsetWidth;  // retrigger reveal animations
   sc.classList.add('active');
   $('scenelabel').textContent=`${i+1} / ${SCENES.length} · ${id}`;
   [...$('dots').children].forEach((d,k)=>d.className=k<i?'done':(k===i?'now':''));
   if(INIT[id]) at(60,()=>INIT[id](sc));
   if(tele)renderPrompter();
-  if(auto){ timer=setTimeout(()=>{ if(i===SCENES.length-1){auto=false;$('play').textContent='▶ Autoplay';} else enter(i+1); }, SCENES[i].dur); }
+  if(auto){
+    const s=SCENES[i], beats=s.beats||1;
+    for(let b=1;b<beats;b++) timer=setTimeout(()=>doBeat(b), Math.round(s.dur*b/beats));
+    timer=setTimeout(()=>{ if(i===SCENES.length-1){auto=false;$('play').textContent='▶ Autoplay';} else enter(i+1); }, s.dur);
+  }
 }
-function next(){ enter(i+1); } function back(){ enter(i-1); }
+function next(){ const s=SCENES[i]; if(s.beats&&curBeat<s.beats-1){ doBeat(curBeat+1); return; } enter(i+1); }
+function back(){ enter(i-1); }
 function toggleAuto(){ auto=!auto; $('play').textContent=auto?'❚❚ Pause':'▶ Autoplay';
   if(auto){ if(i===SCENES.length-1)i=0; enter(i); } else clearTimeout(timer); }
 

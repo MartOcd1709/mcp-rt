@@ -77,6 +77,26 @@ def check():
     print(f"  consent ({cg['mode']}): {cg['server']} — {cg['declared_tools']} declared, "
           f"{cg['observed_classes']} observed, {cg['flagged_count']} flagged {cg['flagged']}")
 
+    # 3c) relationship-map slice: real server nodes exist in the CMDB; fleet totals match.
+    g = pay["graph"]
+    assert g["nodes"] and g["edges"] and g["path"], "empty graph slice"
+    assert len(g["path"]) >= 3, "path too short to be a chain"
+    assert 0 <= g["cut"] < len(g["path"]) - 1, "cut index out of range"
+    if server.CMDB_DB.exists():
+        con = sqlite3.connect(f"file:{server.CMDB_DB}?mode=ro", uri=True)
+        names = {r[0] for r in con.execute("select name from targets")}
+        srv_nodes = [n for n in g["nodes"] if n["type"] == "server"]
+        for n in srv_nodes:
+            assert n["real"] in names, f"graph server {n['real']!r} not a real CMDB target"
+        gf = g["fleet"]
+        assert gf["servers"] == con.execute("select count(*) from targets").fetchone()[0]
+        assert gf["tools"] == con.execute("select count(distinct tool) from cmdb_manifests").fetchone()[0]
+        assert gf["findings"] == con.execute("select count(*) from findings").fetchone()[0]
+        con.close()
+        assert len(srv_nodes) >= 3, "too few real server nodes"
+    print(f"  graph ({g['mode']}): {len(g['nodes'])} nodes, {len(g['edges'])} edges, "
+          f"path {len(g['path'])} nodes, cut@{g['cut']} · fleet {g['fleet']}")
+
     # 4) the figures actually reach the page's count-up targets (data-count keys present).
     for key in ("dOrgs", "dMach", "dSrv", "dUnreg", "cTargets", "cFind", "cCov", "cMan", "cCan"):
         assert f'data-count="{key}"' in HTML, f"page missing count-up slot {key}"
@@ -85,6 +105,11 @@ def check():
     for slot in ("cg-declared", "cg-dnum", "cg-onum", "cg-bydesign", "cg-flag", "cg-src"):
         assert f'id="{slot}"' in HTML, f"consent scene missing slot {slot}"
     assert "ONE" in HTML and "PLATFORM" in HTML, "positioning merge label missing"
+    # relationship-map scene slots + the illustrative-path callout.
+    for slot in ("graphsvg", "mapstats", "map-src", "pathcallout"):
+        assert f'id="{slot}"' in HTML, f"map scene missing slot {slot}"
+    assert "Individually, each link is low-signal" in HTML, "path callout copy missing"
+    assert "Ask for" in HTML and "paths" in HTML, "map scene title missing"
 
     # 5) the correlation scene is unmistakably ROADMAP and the canary section exists.
     assert re.search(r'data-scene="correlate"', HTML), "no correlate scene"
