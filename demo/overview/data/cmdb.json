@@ -7,5 +7,5 @@
     "cmdb_manifests": 200,
     "cmdb_canary_events": 26
   },
-  "db": "/home/ved/Desktop/mcp-rt-console/tenants/meridian-labs/findings.db"
+  "db": "/home/dev/Desktop/mcp-rt-console/tenants/meridian-labs/findings.db"
 }
