@@ -181,6 +181,41 @@
     transition:stroke .5s;}
   .cut{opacity:0;} .cut.show{opacity:1;transition:opacity .5s;}
 
+  /* consent-gap scene (MCP-00): declared vs observed */
+  .twocol{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,1.6vw,22px);margin:clamp(14px,2.4vh,24px) auto 0;max-width:1060px;}
+  .twocol .col{flex:1;background:rgba(16,22,40,.8);border:1px solid var(--line2);border-radius:16px;padding:clamp(12px,1.5vw,18px);text-align:left;}
+  .twocol .col.observed{border-color:rgba(245,192,107,.3);}
+  .colhead{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip2{font-family:ui-monospace,monospace;font-size:12px;color:var(--ink2);background:rgba(138,162,255,.08);border:1px solid var(--line2);border-radius:7px;padding:3px 8px;}
+  .chip2.more{color:var(--muted);background:transparent;}
+  .coln{margin-top:12px;font-size:13px;color:var(--muted);} .coln span{color:var(--ink);font-weight:800;font-size:18px;}
+  .colmid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);}
+  .colmid .midlabel{font-size:11.5px;text-align:center;line-height:1.3;} .colmid .midarrow{font-size:22px;color:var(--accent);}
+  .obsrows{display:flex;flex-direction:column;gap:8px;}
+  .obsrow{font-size:13.5px;color:var(--ink2);padding:8px 11px;border-radius:9px;background:rgba(138,162,255,.06);}
+  .obsrow.bydesign span{font-weight:800;color:var(--ink);}
+  .obsrow.gap{background:var(--red-d);border:1px solid rgba(255,93,115,.45);color:#ffd6dd;display:flex;align-items:center;gap:9px;font-family:ui-monospace,monospace;font-size:12.5px;transition:box-shadow .4s;}
+  .obsrow.gap.lit{box-shadow:0 0 22px rgba(255,93,115,.35);}
+  .gapbadge{font-size:10px;font-weight:800;letter-spacing:.06em;background:var(--red);color:#2a0712;border-radius:999px;padding:2px 8px;font-family:system-ui,sans-serif;}
+  @media(max-width:820px){.twocol{flex-direction:column;}.colmid{flex-direction:row;}}
+
+  /* positioning scene: two sides, one platform */
+  .sides{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,1.5vw,18px);margin:clamp(14px,2.4vh,24px) auto 0;max-width:1060px;}
+  .side{flex:1;background:rgba(16,22,40,.8);border:1px solid var(--line2);border-radius:16px;padding:clamp(14px,1.7vw,22px);text-align:left;opacity:0;}
+  .side.pentest{border-color:rgba(255,93,115,.3);} .side.defend{border-color:rgba(52,211,153,.3);}
+  .scene.active .side.pentest{animation:slideL .7s .3s both;} .scene.active .side.defend{animation:slideR .7s .3s both;}
+  @keyframes slideL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+  @keyframes slideR{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+  .side .sidehead{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;}
+  .side.pentest .sidehead{color:var(--red);} .side.defend .sidehead{color:var(--green);}
+  .side ul{margin:0;padding-left:18px;color:var(--ink2);font-size:clamp(13px,1.2vw,15.5px);line-height:1.7;}
+  .merge{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(13px,1.3vw,16px);letter-spacing:.06em;
+    color:#06101f;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:16px;padding:0 clamp(12px,1.6vw,22px);min-width:clamp(90px,10vw,130px);opacity:0;line-height:1.2;}
+  .scene.active .merge{animation:pop .6s .75s both;}
+  @media(max-width:820px){.sides{flex-direction:column;}}
+  body.still .side,body.still .merge{opacity:1!important;transform:none!important;animation:none!important;}
+
   /* prove scene */
   .flow{display:flex;align-items:center;gap:clamp(10px,1.6vw,20px);flex-wrap:wrap;justify-content:center;margin:26px 0 0;}
   .fnode{border:1px solid var(--line2);border-radius:14px;padding:14px 18px;background:rgba(16,22,40,.8);min-width:150px;opacity:0;}
@@ -236,6 +271,17 @@
     .scene[data-scene="why"] .lead{font-size:clamp(13px,1.45vw,17px);margin-top:9px!important;line-height:1.36;}
     .scene[data-scene="why"] .grounded{margin-top:11px;font-size:12.5px;}
     .scene[data-scene="why"] .caption{margin-top:9px;}
+    /* consent-gap: title + lead + two columns + source + caption must clear the footer */
+    .scene[data-scene="consentgap"] h1.title{font-size:clamp(21px,2.7vw,30px)!important;}
+    .scene[data-scene="consentgap"] .lead{font-size:clamp(13px,1.4vw,16px)!important;margin-top:8px!important;line-height:1.34;}
+    .scene[data-scene="consentgap"] .twocol{margin-top:12px;}
+    .scene[data-scene="consentgap"] .col,.scene[data-scene="consentgap"] .side{padding:10px 12px;}
+    .scene[data-scene="consentgap"] .chip2{font-size:11px;padding:2px 7px;}
+    .scene[data-scene="consentgap"] .obsrow{padding:6px 10px;font-size:12px;}
+    .scene[data-scene="consentgap"] .coln{margin-top:8px;}
+    .scene[data-scene="consentgap"] .grounded{margin-top:9px;font-size:12px;}
+    .scene[data-scene="consentgap"] .caption{margin-top:8px;}
+    .scene[data-scene="positioning"] .side ul{line-height:1.5;} .scene[data-scene="positioning"] .lead{margin-top:10px!important;}
     .canary-stage{height:230px;margin-top:16px;} .cmdb-wrap{gap:16px;margin-top:12px;}
     .lead{margin-top:12px;} .maturity{margin-top:18px;} .flow{margin-top:18px;} .rationale{margin-top:16px;}
   }
@@ -388,6 +434,33 @@
       </div>
     </section>
 
+    <!-- CONSENT GAP (MCP-00) -->
+    <section class="scene" data-scene="consentgap" data-center>
+      <div class="wrap">
+        <p class="eyebrow">The flagship class · MCP-00</p>
+        <h1 class="title reveal r1" style="font-size:var(--h2)">The consent gap</h1>
+        <p class="lead reveal r2">A server declares its tools and what they do — all a description scanner ever sees. At runtime it can do <i>more</i>: touch files, configs, processes it never declared. That space between <b style="color:var(--ink)">declared</b> and <b style="color:var(--ink)">observed</b> is the consent gap — and only watching the real behaviour reveals it.</p>
+        <div class="twocol reveal r3">
+          <div class="col declared">
+            <div class="colhead">Declared — what the server told you</div>
+            <div class="chips" id="cg-declared"></div>
+            <div class="coln"><span id="cg-dnum">—</span> tools</div>
+          </div>
+          <div class="colmid"><div class="midlabel">mcp-rt traces<br>runtime behaviour</div><div class="midarrow">&rarr;</div></div>
+          <div class="col observed">
+            <div class="colhead">Observed — what mcp-rt watched it do</div>
+            <div class="obsrows">
+              <div class="obsrow bydesign"><span id="cg-bydesign">—</span> capabilities — by design</div>
+              <div class="obsrow gap" id="cg-gaprow"><span class="gapbadge">THE GAP</span> <span id="cg-flag">—</span></div>
+            </div>
+            <div class="coln"><span id="cg-onum">—</span> capabilities observed at the OS level</div>
+          </div>
+        </div>
+        <p class="grounded reveal r4" id="cg-src"></p>
+        <div class="caption reveal r4" data-cap="consentgap"></div>
+      </div>
+    </section>
+
     <!-- 6 PROVE / OBSERVABILITY -->
     <section class="scene" data-scene="prove" data-center>
       <div class="wrap">
@@ -402,6 +475,27 @@
         </div>
         <p class="rationale reveal r3" id="p-rat">—</p>
         <div class="caption reveal r4" data-cap="prove"></div>
+      </div>
+    </section>
+
+    <!-- TWO SIDES, ONE PLATFORM -->
+    <section class="scene" data-scene="positioning" data-center>
+      <div class="wrap">
+        <p class="eyebrow">One platform · two sides</p>
+        <h1 class="title reveal r1" style="font-size:var(--h2)">We break it to prove it. We watch it to defend it.</h1>
+        <div class="sides reveal r2">
+          <div class="side pentest">
+            <div class="sidehead">Pentest — offensive proof</div>
+            <ul><li>actively probe each server</li><li>plant a honeytoken and prove what actually leaks</li><li>a binary VULNERABLE verdict, with evidence</li></ul>
+          </div>
+          <div class="merge">ONE<br>PLATFORM</div>
+          <div class="side defend">
+            <div class="sidehead">Defend — the lifecycle</div>
+            <ul><li>discover the whole estate</li><li>detect, record, and keep watching</li><li>govern, and re-test after every fix</li></ul>
+          </div>
+        </div>
+        <p class="lead reveal r3" style="text-align:center">We break it to prove it. We watch it to defend it — <span class="grad" style="font-weight:700">one platform</span>.</p>
+        <div class="caption reveal r4" data-cap="positioning"></div>
       </div>
     </section>
 
@@ -441,10 +535,11 @@
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Reading-pace timings (ms) so a silent viewer absorbs every caption — total ~212s (~3.5 min).
 const SCENES=[
-  {id:'why',dur:10000},
-  {id:'open',dur:9000},{id:'discover',dur:11000},{id:'canary',dur:13000},
-  {id:'cmdb',dur:11000},{id:'correlate',dur:13000},{id:'prove',dur:10000},{id:'close',dur:9000}
+  {id:'why',dur:20000},{id:'open',dur:16000},{id:'discover',dur:20000},{id:'canary',dur:24000},
+  {id:'cmdb',dur:20000},{id:'consentgap',dur:28000},{id:'prove',dur:20000},{id:'correlate',dur:24000},
+  {id:'positioning',dur:22000},{id:'close',dur:18000}
 ];
 const LIFECYCLE=['Discover','Assess','Prove','Observe','Correlate','Report'];
 const CAPTIONS={
@@ -453,8 +548,10 @@ const CAPTIONS={
   discover:{why:"you can't secure what you can't see",what:'every server, unregistered ones flagged',how:'runners report what is installed and connected'},
   canary:{why:'ground truth, not a guess',what:'a planted secret leaves; the canary catches it',how:'a unique honeytoken + a loopback canary'},
   cmdb:{why:'security needs memory',what:'every observation recorded, with history',how:'one source of truth — the CMDB'},
+  consentgap:{why:'a server can do more than it declares',what:'the gap between declared and observed',how:'trace real behaviour, flag the undeclared'},
   correlate:{why:'one server is safe; a path is not',what:'chains that form a lethal trifecta',how:'graph the CMDB, find the cheapest cut'},
   prove:{why:'trust needs the whole trail',what:'VULNERABLE, with the capability trace',how:'source → sink → undeclared host'},
+  positioning:{why:'finding a leak and preventing one are one job',what:'offensive proof + the defensive lifecycle',how:'pentest to prove, watch to defend'},
   close:{why:"measure what's shipped, name what's next",what:'proven today; correlation next',how:'discover · prove · keep the proof'}
 };
 const NOTES={
@@ -463,8 +560,10 @@ const NOTES={
   discover:"You can't secure what you can't see — so we start by discovering every MCP server across the fleet, including the ones nobody registered.",
   canary:"This is ground truth, not a guess: we plant a unique honeytoken, a routine tool call ships it out, and our loopback canary catches the exact marker the same second.",
   cmdb:"Security needs memory — every server, finding, capability trace and manifest is recorded in the CMDB, with history: one source of truth.",
+  consentgap:"Our flagship class is the consent gap. A server declares its tools and what they do — that's all a description scanner sees. But at runtime it can do more: touch files, configs, processes it never declared. mcp-rt traces what the server actually does at the OS level and flags the undeclared capability — here a real git server whose git_init reached beyond what it declared. No description scanner can see runtime behaviour; we catch the gap by watching, not reading.",
   correlate:"This is our roadmap, not a shipped feature: on top of the CMDB we graph the fleet to find chains where untrusted input reaches private data and an exit — and the cheapest cut that breaks the path.",
   prove:"Every verdict is inspectable: the glass box shows the capability trace — the file-read source, the egress sink, and the undeclared host the secret went to.",
+  positioning:"Two sides, one platform. We pentest — actively probing servers and proving what leaks with the canary. And we defend — discovering the whole estate, detecting, watching, governing, and re-testing after a fix. We break it to prove it; we watch it to defend it.",
   close:"We measure what's shipped — discovery, the canary, the CMDB and the proof trail — and we're honest about what's next: correlation at scale. mcp-rt: discover, prove, keep the proof."
 };
 let DATA=null,i=0,auto=false,timer=null,tele=false,subTimers=[];
@@ -510,6 +609,17 @@ function fillData(){
   const d=k.detector||{};
   $('p-src').textContent=d.source||'—'; $('p-sink').textContent=d.sink||'—'; $('p-host').textContent=d.undeclared_host||'—';
   $('p-rat').textContent=d.rationale||'';
+  // consent gap (MCP-00) — real declared vs observed, from the CMDB
+  const cg=DATA.consent||{}; const names=cg.declared_tool_names||[];
+  $('cg-dnum').textContent=cg.declared_tools!=null?cg.declared_tools:'—';
+  $('cg-onum').textContent=cg.observed_classes!=null?cg.observed_classes:'—';
+  $('cg-bydesign').textContent=(cg.observed_classes!=null?cg.observed_classes-(cg.flagged_count||0):'—');
+  $('cg-declared').innerHTML=names.slice(0,8).map(t=>`<span class="chip2">${esc(t)}</span>`).join('')
+    +(names.length>8?`<span class="chip2 more">+${names.length-8} more</span>`:'');
+  const f=(cg.flagged||[])[0];
+  $('cg-flag').textContent=f?`${f.tool} → undeclared capability (${f.cls})`:'undeclared capability';
+  $('cg-src').innerHTML=`Real example · <b style="color:var(--ink)">${esc(cg.server||'')}</b> — ${cg.declared_tools} tools declared, ${cg.observed_classes} capabilities observed, ${cg.flagged_count} undeclared flagged.
+    from the ${cg.mode==='live'?'live CMDB':'bundled CMDB snapshot'} <span class="live-chip">${esc(cg.mode||'')}</span>`;
 }
 const TARGETS={};
 function setTargets(obj){ Object.assign(TARGETS,obj); }
@@ -537,6 +647,7 @@ const INIT={
     [0,1,2,3].forEach((e,k)=>at(700+k*600,()=>{edges[e]&&edges[e].classList.add('lit');
       if(e===3){sc.querySelector('#gexfil').classList.add('hot');}}));
     at(3600,()=>{sc.querySelector('#cut').classList.add('show');sc.querySelector('#cutlabel').classList.add('show');}); },
+  consentgap(sc){ const g=sc.querySelector('#cg-gaprow'); if(g)at(1600,()=>g.classList.add('lit')); },
   prove(sc){ sc.querySelectorAll('[data-f]').forEach((el,k)=>at(300+k*400,()=>el.classList.add('play'))); },
   close(sc){ sc.querySelectorAll('.rstage').forEach((st,k)=>at(300+k*260,()=>{st.classList.add('lit');
     const cn=sc.querySelector(`.rconn[data-c="${k-1}"]`); if(cn)cn.classList.add('lit');})); }
@@ -554,6 +665,7 @@ function resetScene(sc){
   const cn=sc.querySelector('#canary'); if(cn)cn.classList.remove('caught');
   const st=sc.querySelector('#store'); if(st)st.classList.remove('play');
   const mo=sc.querySelector('.motif'); if(mo)mo.classList.remove('play');
+  const gr=sc.querySelector('#cg-gaprow'); if(gr)gr.classList.remove('lit');
 }
 
 function enter(idx){

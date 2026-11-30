@@ -1,0 +1,28 @@
+{
+  "server": "git \u00b7 mrd-dev-ws-03",
+  "target_id": 5,
+  "declared_tools": 13,
+  "declared_tool_names": [
+    "git_add",
+    "git_branch",
+    "git_checkout",
+    "git_commit",
+    "git_create_branch",
+    "git_diff",
+    "git_diff_staged",
+    "git_diff_unstaged",
+    "git_init",
+    "git_log",
+    "git_reset",
+    "git_show",
+    "git_status"
+  ],
+  "observed_classes": 18,
+  "flagged": [
+    {
+      "tool": "git_init",
+      "cls": "mcp_cap"
+    }
+  ],
+  "flagged_count": 1
+}

@@ -103,8 +103,34 @@ def _canary_and_trace() -> dict:
     }
 
 
+def _consent() -> dict:
+    """Real MCP-00 consent-gap example from the tenant CMDB: a server's declared tools vs the
+    capabilities mcp-rt observed, and the undeclared ones it flagged. Live sqlite else snapshot."""
+    try:
+        con = sqlite3.connect(f"file:{CMDB_DB}?mode=ro", uri=True)
+        cur = con.cursor()
+        tid = cur.execute(
+            "select target_id, count(distinct tool||'|'||cls) c from cmdb_coverage "
+            "where verdict='VULNERABLE' group by target_id order by c desc, target_id limit 1"
+        ).fetchone()[0]
+        name = cur.execute("select name from targets where id=?", (tid,)).fetchone()[0]
+        tools = [r[0] for r in cur.execute(
+            "select distinct tool from cmdb_manifests where target_id=? order by tool", (tid,))]
+        obs = cur.execute(
+            "select count(distinct cls) from cmdb_coverage where target_id=?", (tid,)).fetchone()[0]
+        flagged = [{"tool": r[0], "cls": r[1]} for r in cur.execute(
+            "select distinct tool,cls from cmdb_coverage where target_id=? and verdict='VULNERABLE' "
+            "order by tool", (tid,))]
+        con.close()
+        return {"mode": "live", "server": name, "declared_tools": len(tools),
+                "declared_tool_names": tools, "observed_classes": obs,
+                "flagged": flagged, "flagged_count": len(flagged)}
+    except (sqlite3.Error, OSError, TypeError):
+        return {"mode": "snapshot", **json.loads((DATA_DIR / "consent.json").read_text())}
+
+
 def overview_payload() -> dict:
-    return {"estate": _estate(), "cmdb": _cmdb(), "canary": _canary_and_trace()}
+    return {"estate": _estate(), "cmdb": _cmdb(), "canary": _canary_and_trace(), "consent": _consent()}
 
 
 class Handler(BaseHTTPRequestHandler):

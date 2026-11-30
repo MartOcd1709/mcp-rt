@@ -57,9 +57,34 @@ def check():
     assert d["tainted_value"] == marker, "detector marker mismatch"
     print(f"  canary: {marker} at {k['at']} · {d['source']} -> {d['sink']} -> {d['undeclared_host']}")
 
+    # 3b) consent-gap (MCP-00) figures equal the live CMDB (or the bundled snapshot).
+    cg = pay["consent"]
+    assert cg["declared_tools"] >= 1 and cg["observed_classes"] >= 1, "empty consent figures"
+    assert cg["flagged_count"] >= 1 and cg["flagged"], "consent gap has no flagged capability"
+    assert cg["observed_classes"] >= cg["flagged_count"], "flagged exceeds observed"
+    if server.CMDB_DB.exists():
+        con = sqlite3.connect(f"file:{server.CMDB_DB}?mode=ro", uri=True)
+        # re-derive the same server the server-side picked and cross-check its figures
+        tid = con.execute(
+            "select target_id, count(distinct tool||'|'||cls) c from cmdb_coverage "
+            "where verdict='VULNERABLE' group by target_id order by c desc, target_id limit 1"
+        ).fetchone()[0]
+        dt = con.execute("select count(distinct tool) from cmdb_manifests where target_id=?", (tid,)).fetchone()[0]
+        oc = con.execute("select count(distinct cls) from cmdb_coverage where target_id=?", (tid,)).fetchone()[0]
+        con.close()
+        assert cg["declared_tools"] == dt, f"consent declared {cg['declared_tools']} != live {dt}"
+        assert cg["observed_classes"] == oc, f"consent observed {cg['observed_classes']} != live {oc}"
+    print(f"  consent ({cg['mode']}): {cg['server']} — {cg['declared_tools']} declared, "
+          f"{cg['observed_classes']} observed, {cg['flagged_count']} flagged {cg['flagged']}")
+
     # 4) the figures actually reach the page's count-up targets (data-count keys present).
     for key in ("dOrgs", "dMach", "dSrv", "dUnreg", "cTargets", "cFind", "cCov", "cMan", "cCan"):
         assert f'data-count="{key}"' in HTML, f"page missing count-up slot {key}"
+    # the consent-gap and positioning scenes exist with their real-data slots.
+    assert 'data-scene="consentgap"' in HTML and 'data-scene="positioning"' in HTML, "new scenes missing"
+    for slot in ("cg-declared", "cg-dnum", "cg-onum", "cg-bydesign", "cg-flag", "cg-src"):
+        assert f'id="{slot}"' in HTML, f"consent scene missing slot {slot}"
+    assert "ONE" in HTML and "PLATFORM" in HTML, "positioning merge label missing"
 
     # 5) the correlation scene is unmistakably ROADMAP and the canary section exists.
     assert re.search(r'data-scene="correlate"', HTML), "no correlate scene"
@@ -70,7 +95,11 @@ def check():
     #    a presenter note — including the new motivational opener.
     scenes = re.findall(r"\{id:'(\w+)'", re.search(r"const SCENES=\[(.+?)\];", HTML, re.S).group(1))
     assert scenes[0] == "why", f"first scene should be 'why', got {scenes[0]}"
-    assert len(scenes) == 8, f"expected 8 scenes, got {len(scenes)}: {scenes}"
+    assert len(scenes) == 10, f"expected 10 scenes, got {len(scenes)}: {scenes}"
+    assert "consentgap" in scenes and "positioning" in scenes, "new scenes not in SCENES array"
+    # A sits by Prove, B sits by Close.
+    assert abs(scenes.index("consentgap") - scenes.index("prove")) == 1, "consentgap not adjacent to prove"
+    assert scenes.index("positioning") == scenes.index("close") - 1, "positioning not right before close"
     cap_block = re.search(r"const CAPTIONS=\{(.+?)\n\};", HTML, re.S).group(1)
     note_block = re.search(r"const NOTES=\{(.+?)\n\};", HTML, re.S).group(1)
     for s in scenes:
@@ -82,7 +111,7 @@ def check():
     assert 'id="why-stat"' in HTML and "were unregistered" in HTML, "grounded hook stat missing"
     print(f"  scenes: {len(scenes)} ({', '.join(scenes)}) — each has caption + note")
 
-    print("OK — real figures match sources, marker real, correlation labelled ROADMAP, 8 scenes complete.")
+    print("OK — real figures match sources, marker real, correlation labelled ROADMAP, 10 scenes complete.")
 
 
 if __name__ == "__main__":
